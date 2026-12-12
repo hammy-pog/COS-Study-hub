@@ -1,0 +1,1226 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Study Hub</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A study app for any university course. Import lecture slides, Word files, PDFs or pasted notes, then turn them into multiple-choice, fill-in-the-gap, true/false, theory questions and flashcards. Practice or sit timed exams, and keep a history of every session with progress by topic. Also called a flashcard and quiz maker or exam practice tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky top bar (brand, course breadcrumb, course tabs), one centered column of cards. Home lists courses; a course has Overview, Materials, Questions, Practice, History. */
+:root{
+  --bg:#F3F5F3; --surface:#FFFFFF; --surface2:#EAEFEC; --ink:#17221F; --muted:#56655F; --line:#D3DCD7;
+  --accent:#0B6B63; --accent-ink:#FFFFFF; --accent-soft:#D5EDE9;
+  --good:#1D7A4A; --good-soft:#DDF1E5; --bad:#B23A2B; --bad-soft:#F8E1DC; --warn:#8F5F0A; --warn-soft:#F8EBCB;
+  --shadow:0 1px 2px rgba(23,34,31,.06),0 4px 14px rgba(23,34,31,.05);
+  --f-head:'Space Grotesk','Segoe UI',system-ui,sans-serif; --f-body:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0F1715; --surface:#17211E; --surface2:#1F2B27; --ink:#E7EFEC; --muted:#9DB0A9; --line:#2B3A35;
+  --accent:#4FC2B6; --accent-ink:#06211E; --accent-soft:#17403B;
+  --good:#5BD08F; --good-soft:#143A27; --bad:#FF8C7B; --bad-soft:#442019; --warn:#EBB75A; --warn-soft:#3F3112;
+  --shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0F1715; --surface:#17211E; --surface2:#1F2B27; --ink:#E7EFEC; --muted:#9DB0A9; --line:#2B3A35;
+  --accent:#4FC2B6; --accent-ink:#06211E; --accent-soft:#17403B;
+  --good:#5BD08F; --good-soft:#143A27; --bad:#FF8C7B; --bad-soft:#442019; --warn:#EBB75A; --warn-soft:#3F3112;
+  --shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 56px}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+h1,h2,h3{font-family:var(--f-head);line-height:1.2;margin:0;text-wrap:balance}
+p{margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:880px;margin:0 auto}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);padding-top:12px;border-bottom:1px solid var(--line)}
+.crumbs{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding-bottom:8px;min-width:0}
+.crumbs a{text-decoration:none;color:inherit}
+.brand{font-family:var(--f-head);font-weight:700;font-size:1.2rem;letter-spacing:-.01em}
+.crumbs .sep{color:var(--muted)}
+.crumbs .cn{font-family:var(--f-head);font-weight:600;font-size:1.05rem;overflow-wrap:anywhere}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+.tabs a{white-space:nowrap;text-decoration:none;color:var(--muted);padding:10px 12px;border-bottom:3px solid transparent;font-weight:500;font-size:.92rem}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current="page"]{color:var(--accent);border-bottom-color:var(--accent)}
+main{padding-top:22px;display:flex;flex-direction:column;gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:var(--shadow);min-width:0}
+.card.soft{background:var(--surface2);box-shadow:none}
+.card.warn{background:var(--warn-soft);border-color:transparent;color:var(--ink)}
+.card.bad{background:var(--bad-soft);border-color:transparent}
+.h-page{font-size:1.7rem;letter-spacing:-.02em}
+.h-sec{font-size:1.1rem;margin-bottom:12px}
+.sub{color:var(--muted);max-width:64ch}
+.small{font-size:.85rem;color:var(--muted)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.row.sp{justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.grid.wide{grid-template-columns:repeat(auto-fit,minmax(260px,1fr));grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat .n{font-family:var(--f-head);font-size:1.8rem;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat .l{color:var(--muted);font-size:.85rem}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;font-size:.88rem;min-height:36px}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chip[disabled]{opacity:.45;cursor:not-allowed}
+.lbl{font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;margin:0 0 8px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 18px;font-weight:600;min-height:44px;text-decoration:none;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.dng{color:var(--bad);border-color:var(--bad)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:.88rem}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+input[type=text],input[type=number],textarea,select{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 13px;min-height:44px}
+textarea{min-height:120px;resize:vertical}
+input[type=file]{max-width:100%}
+.badge{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--surface2);color:var(--muted);white-space:nowrap}
+.badge.acc{background:var(--accent-soft);color:var(--accent)}
+.badge.good{background:var(--good-soft);color:var(--good)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.course{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit}
+.course:hover{border-color:var(--accent)}
+.course h3{font-size:1.1rem;overflow-wrap:anywhere}
+.bar{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.bar.g>i{background:var(--good)}.bar.w>i{background:var(--warn)}.bar.b>i{background:var(--bad)}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:4px 12px;align-items:center}
+.trow .nm{overflow-wrap:anywhere;font-size:.92rem}
+.trow .pc{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.trow .bar{grid-column:1/-1}
+.list{display:flex;flex-direction:column}
+.li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.li:first-child{border-top:0}
+.li .tx{min-width:0;flex:1 1 220px;overflow-wrap:anywhere}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;background:var(--surface2)}
+.drop.on{border-color:var(--accent);background:var(--accent-soft)}
+.opt{display:flex;gap:12px;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:13px 14px;min-height:48px;align-items:flex-start}
+.opt:hover{border-color:var(--accent)}
+.opt .k{font-family:var(--f-head);font-weight:700;color:var(--muted);min-width:1.2em}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt.ok{border-color:var(--good);background:var(--good-soft)}
+.opt.no{border-color:var(--bad);background:var(--bad-soft)}
+.q{font-family:var(--f-head);font-size:1.25rem;line-height:1.35;overflow-wrap:anywhere}
+.fb{padding:14px 16px;border-radius:10px;background:var(--surface2);animation:pop .18s ease-out}
+.fb.ok{background:var(--good-soft)}.fb.no{background:var(--bad-soft)}
+@keyframes pop{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+.fcard{min-height:200px;display:flex;align-items:center;justify-content:center;text-align:center;padding:26px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);font-family:var(--f-head);font-size:1.3rem;overflow-wrap:anywhere}
+.pal{display:flex;flex-wrap:wrap;gap:6px}
+.pal button{width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-variant-numeric:tabular-nums}
+.pal button.done{background:var(--accent-soft);border-color:var(--accent)}
+.pal button.cur{outline:3px solid var(--accent);outline-offset:1px}
+.timer{font-family:var(--f-head);font-weight:700;font-variant-numeric:tabular-nums;font-size:1.1rem}
+.timer.low{color:var(--bad)}
+.hl{background:var(--warn-soft);padding:0 3px;border-radius:3px}
+.note{font-size:.88rem;color:var(--muted)}
+svg text{fill:var(--muted);font-size:11px;font-family:var(--f-body)}
+.chart{width:100%;height:auto;display:block}
+.ans{white-space:pre-wrap;overflow-wrap:anywhere}
+.stk{display:flex;align-items:flex-end;gap:4px;height:64px}
+.stk i{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
+.stk i.z{background:var(--line);opacity:1}
+#nojs{max-width:560px;margin:40px auto;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media (max-width:520px){.h-page{font-size:1.45rem}.q{font-size:1.12rem}}
+</style>
+<div id="nojs"><b>Study Hub needs JavaScript.</b><p class="note">If this page loaded inside a preview, open it in a regular browser tab.</p></div>
+<div class="wrap" id="app" hidden>
+  <header class="top"><div class="crumbs" id="crumbs"></div><nav class="tabs" id="tabs" aria-label="Course sections"></nav></header>
+  <main id="view" aria-live="polite"></main>
+</div>
+
+<script>
+// COS101 question bank. Every item is derived from the 9 uploaded decks.
+// src: L = lecturer-authored deck, S = supplementary deck. d: 1 easy, 2 medium, 3 hard.
+const TOPICS = [
+  { id: 'fnd', name: 'Foundations of Computing', short: 'Foundations' },
+  { id: 'his', name: 'History of Computers', short: 'History' },
+  { id: 'lng', name: 'Evolution of Programming Languages', short: 'Languages' },
+  { id: 'inf', name: 'Information Processing', short: 'Info Processing' },
+  { id: 'arc', name: 'Computer Architecture', short: 'Architecture' },
+  { id: 'os', name: 'Operating Systems', short: 'Operating Systems' },
+  { id: 'prb', name: 'Problem Solving & C Basics', short: 'Problem Solving' }
+];
+
+const F = (t, d, s, front, back) => ({ t, d, s, front, back });
+const M = (t, d, s, q, a, w, why) => ({ t, d, s, q, a, w, why });
+const G = (t, d, s, q, a, why) => ({ t, d, s, q, a: Array.isArray(a) ? a : [a], why });
+const T = (t, d, s, q, a, why) => ({ t, d, s, q, a, why });
+
+// ---------------------------------------------------------------- FLASHCARDS
+const FLASH = [
+  // Foundations
+  F('fnd',1,'L','Definition of a computer','An electronic machine that accepts data, processes it according to specific instructions, and provides the results as information.'),
+  F('fnd',2,'L','What is Computer Science (as defined in the Problem Solving notes)?','Building abstract models of real-world objects or phenomena, then using the model to solve problems by automating it with an algorithm, implemented as instructions the computer can understand.'),
+  F('fnd',1,'L','Why do we use computers to run algorithms?','They are amazingly fast at executing algorithms on data. Pencil and paper would take longer and easily introduce errors.'),
+  F('fnd',2,'L','Abstraction (as taught)','The picture of how a problem should be solved that you form in your mind. Abstraction starts from the mind.'),
+  F('fnd',2,'L','Modelling','Turning the picture of the solution in your mind into a model.'),
+  F('fnd',2,'L','Automation','Providing a working solution to a problem through the use of an algorithm.'),
+  F('fnd',2,'L','Order of work for a computer scientist','Think (abstraction) → model → automate with an algorithm.'),
+  F('fnd',2,'L','Why is a computer "not intelligent"?','It only acts on the instructions given to it: garbage in, garbage out.'),
+  F('fnd',1,'L','What kind of questions do we ask in computing?','Questions that can be solved using a computer, i.e. those that do not involve physical activity or emotions.'),
+  F('fnd',2,'S','Hardware vs software (Architecture Blueprint)','Hardware is the physical medium (CPU, drives, I/O). Software is the logic (OS, applications, scripts). A computer is useless without software, and software is useless without hardware.'),
+  // History
+  F('his',2,'L','Who were the first "computers"?','Humans whose job title was computer, doing mathematical calculations. The word was first recorded in 1613 and used this way until the middle of the 20th century.'),
+  F('his',1,'L','Tally stick','An ancient memory aid device used to record and document numbers, quantities or even messages.'),
+  F('his',2,'L','Abacus: where and when?','Invented in Babylonia in 2400 B.C. The familiar form was first used in China around 500 B.C. It performs basic arithmetic.'),
+  F('his',2,'L','Napier\'s Bones','Invented by John Napier in 1614. Rods moved on specially constructed boards to multiply, divide and find square and cube roots.'),
+  F('his',2,'L','Slide Rule','Invented by William Oughtred in 1622, based on Napier\'s idea of logarithms. Used for multiplication, division, roots, logarithms and trigonometry, but not normally for addition or subtraction.'),
+  F('his',2,'L','Pascaline','Invented by Blaise Pascal in 1642. Limited to addition and subtraction, and too expensive.'),
+  F('his',2,'L','Stepped Reckoner','Invented by Gottfried Wilhelm Leibniz in 1672. It could add, subtract, multiply and divide automatically.'),
+  F('his',2,'L','Jacquard Loom (lecturer\'s slides)','Invented by Joseph-Marie Jacquard in 1818: an automatic mechanical loom controlled by punched cards. (The supplementary decks date it 1801. Use 1818 for lecturer-based answers.)'),
+  F('his',2,'L','Arithmometer','Invented by Thomas de Colmar in 1820. The first reliable, useful and commercially successful calculating machine, and the first mass-produced one. Performed the four basic functions.'),
+  F('his',2,'L','Difference Engine and Analytical Engine','Charles Babbage ("Father of Computer"), 1822 and 1834. An automatic mechanical calculator designed to tabulate polynomial functions; the first mechanical computer.'),
+  F('his',2,'L','First computer programmer','Augusta Ada Byron. In 1840 she suggested to Babbage that he use the binary system, and she wrote programs for the Analytical Engine.'),
+  F('his',3,'L','Scheutzian Calculation Engine','Invented by Per Georg Scheutz in 1843, based on Babbage\'s Difference Engine. The first printing calculator.'),
+  F('his',2,'L','Tabulating Machine','Invented by Herman Hollerith in 1890 to assist in summarising information and accounting.'),
+  F('his',2,'L','Z1','The first programmable computer, created by Konrad Zuse in Germany from 1936 to 1938. Programmed and output via punch tape.'),
+  F('his',2,'L','Atanasoff-Berry Computer (ABC)','The first electronic digital computing device. Professor John Atanasoff and graduate student Clifford Berry, Iowa State University, 1939 to 1942.'),
+  F('his',2,'L','Harvard Mark 1','Also called the IBM Automatic Sequence Controlled Calculator (ASCC). Invented by Howard H. Aiken in 1943. The first electro-mechanical computer.'),
+  F('his',1,'L','ENIAC','Electronic Numerical Integrator and Computer. The first electronic general-purpose computer, completed in 1946, developed by John Presper Eckert and John W. Mauchly.'),
+  F('his',2,'L','UNIVAC 1','UNIVersal Automatic Computer 1. The first commercial computer, designed by J. Presper Eckert and John Mauchly.'),
+  F('his',2,'L','EDVAC','Electronic Discrete Variable Automatic Computer. The first stored-program computer (von Neumann). Its memory holds both the stored program and data.'),
+  F('his',1,'L','Osborne 1','The first portable computer, released in 1981 by the Osborne Computer Corporation.'),
+  F('his',2,'L','The first computer company','The Electronic Controls Company, founded in 1949 by J. Presper Eckert and John Mauchly.'),
+  F('his',1,'L','Computer generations and dates','1st: 1946 to 1958. 2nd: 1959 to 1964. 3rd: 1965 to 1970. 4th: 1971 to today. 5th: today to future.'),
+  F('his',1,'L','First generation features','Vacuum tubes for circuitry, magnetic drums for memory. Huge, expensive, hot, power hungry. Machine language, one problem at a time. Punched cards and paper tape for input, printouts for output.'),
+  F('his',2,'L','Second generation features','Transistors replaced vacuum tubes (one transistor replaced about 40 vacuum tubes). Smaller, faster, cheaper, more reliable. Assembly languages, magnetic core memory, first to store instructions in memory. Still punched cards and printouts.'),
+  F('his',2,'L','Third generation features','Integrated circuit: transistors miniaturised onto silicon chips (semiconductors). Instructions carried out in billionths of a second. Keyboards, monitors and an operating system running many applications at once. Computers reached a mass audience.'),
+  F('his',2,'L','Fourth generation features','Microprocessor: thousands of integrated circuits on one silicon chip. Networking leading to the Internet. GUIs, the mouse and handheld devices.'),
+  F('his',2,'L','Fifth generation features','Based on Artificial Intelligence and still in development. Uses parallel processing and superconductors. Aims at natural language input, learning and self-organisation. Voice recognition is an example in use today.'),
+  // Languages
+  F('lng',2,'S','Jacquard punch cards as binary','Hole = 1 (raise thread), no hole = 0 (lower thread). A primitive binary code that controlled the loom and inspired Babbage.'),
+  F('lng',2,'S','Ada Lovelace\'s Note G','Notes on Babbage\'s Analytical Engine that included a step-by-step algorithm for Bernoulli numbers using loops and conditional branching. Recognised as the first published computer algorithm (1843).'),
+  F('lng',1,'S','Machine code','Pure binary (1s and 0s) entered by toggle switches or punch cards. Error-prone, hard to debug, tied to specific physical hardware.'),
+  F('lng',1,'S','Assembly language','Replaces binary with readable mnemonics (e.g. LOAD R1, 10). An assembler translates it to machine code. Still non-portable and needs deep CPU knowledge.'),
+  F('lng',2,'S','Anatomy of the instruction ADD R1, 4','ADD is the operation (mnemonic), R1 is the hardware register, 4 is the immediate value.'),
+  F('lng',2,'S','FORTRAN (1957)','John Backus and an IBM team. Scientific and engineering computing with algebraic notation. First highly optimising compiler, translating whole programs to machine code before execution.'),
+  F('lng',2,'S','COBOL (1959)','Created by a committee (CODASYL) including Grace Hopper. English-like syntax for business and finance record processing. Still powers major financial systems.'),
+  F('lng',2,'S','LISP (1958)','John McCarthy at MIT. List Processing: code and data are both lists. Pioneered functional programming, dynamic typing and garbage collection. Early AI language.'),
+  F('lng',2,'S','Structured programming','Replaced unstructured jumps (spaghetti code, GOTO) with sequences, conditionals (if-else), loops and subroutines.'),
+  F('lng',2,'S','Pascal and BASIC','Pascal: Niklaus Wirth, designed as a teaching tool enforcing strict declarations. BASIC: 1964, Kemeny and Kurtz at Dartmouth, an interpreted language that made coding accessible.'),
+  F('lng',2,'S','C (1972)','Dennis Ritchie, Bell Labs. Structured control flow plus direct memory access via pointers and structs. Let UNIX be recompiled across CPU architectures. Basis for C++, Java and C#.'),
+  F('lng',2,'S','OOP pioneers','Simula (1962) introduced classes. Smalltalk (Alan Kay, 1970s) made everything an object.'),
+  F('lng',2,'S','Three pillars of OOP shown in the notes','Encapsulation, inheritance and polymorphism.'),
+  F('lng',2,'S','C++ (1983)','Bjarne Stroustrup. Added classes and constructors to C while keeping low-level control. Used in game engines (Unreal), operating systems, embedded devices and trading systems.'),
+  F('lng',2,'S','Java (1995)','James Gosling at Sun. Compiles to bytecode run by the Java Virtual Machine: "Write Once, Run Anywhere". Dropped explicit pointers for safety.'),
+  F('lng',2,'S','Web and scripting languages','HTML (Berners-Lee, 1991), JavaScript (Eich, 1995), Python (van Rossum, 1991).'),
+  F('lng',2,'S','Mobile languages','Swift (Apple/iOS) and Kotlin (JetBrains/Android): memory-safe, concise syntax for mobile.'),
+  F('lng',2,'S','Why did Python dominate AI and data science?','NumPy and Pandas plus deep learning frameworks such as TensorFlow and PyTorch.'),
+  F('lng',3,'S','Why did functional programming return (Scala, Haskell)?','Big data and multi-core processors. Immutability makes parallel execution safe and predictable.'),
+  F('lng',2,'S','Three takeaways of the programming history deck','1. Progressive abstraction. 2. Multi-paradigm adaptability. 3. Enduring infrastructure.'),
+  F('lng',2,'S','Why was assembly still limited?','It is non-portable: each CPU architecture has its own assembly language, and programmers need deep knowledge of the CPU, system calls and registers.'),
+  F('lng',2,'L','Syntax vs semantics','Syntax: the grammatical rules of constructing a statement. Semantics: the intended interpretation of a statement, keywords or reserved words.'),
+  // Info processing
+  F('inf',1,'L','Information','Organised or classified data that is meaningful to the receiver and on which decisions and actions are based.'),
+  F('inf',1,'L','Data','The representation of raw facts, concepts or instructions in a formalised manner suitable for communication, interpretation and processing by humans or electronic machines.'),
+  F('inf',2,'L','Data vs information example','100 years of Nigerian temperature readings is data. Finding that temperature is rising is information. Visitor counts to the Babcock website are data; finding Lagos traffic rising while Gombe falls is information.'),
+  F('inf',1,'L','Four characteristics of quality information','Timely, accurate, complete, comprehensive.'),
+  F('inf',2,'L','Processing (as a set of techniques)','Acquisition of information, recording, assembly, and retrieval or dissemination of information.'),
+  F('inf',1,'L','Information processing','Manipulation, restructuring or re-ordering of digitised information by a computer or other digital device to make it more useful or understandable to the receiver.'),
+  F('inf',1,'L','The information processing cycle','Input → Processing → Storage → Output.'),
+  F('inf',1,'L','Input stage','The first stage: how data and instructions are acquired and accepted by the computer. Tools: keyboard, scanner, joystick, sensors. Input is converted into binary.'),
+  F('inf',2,'L','Quantum computers and data','They represent data and instructions as q-bits (qubits).'),
+  F('inf',2,'L','How text input is converted','ASCII encoding gives each character a numerical value, then that value is converted to binary.'),
+  F('inf',2,'L','How audio input is converted','Sampling the amplitude (air pressure variations, measured in hertz), quantization into discrete numerical values (e.g. 8-bit or 16-bit samples), then binary representation.'),
+  F('inf',2,'L','How image input is converted','Digitization (light and colour at discrete points), pixelization (breaking the image into pixels), then each pixel colour is assigned a numerical value.'),
+  F('inf',1,'L','Pixel','Picture element: the smallest unit of an image. Each pixel is a single point holding colour and intensity information.'),
+  F('inf',2,'L','How sensor input is converted','Analog-to-Digital Conversion (ADC) measures the analog signal\'s amplitude at regular intervals and assigns digital values, which are converted to binary.'),
+  F('inf',2,'L','How numeric and keystroke input is converted','Numeric values convert directly to binary. Each keystroke or mouse input has a corresponding binary value already assigned.'),
+  F('inf',2,'L','Encoding and decoding in communication','Encoding (sender side): converting thoughts, ideas or messages into a transmittable format. Decoding (receiver side): extracting meaning from the encoded message.'),
+  F('inf',2,'L','Storage and retrieval','Storage ensures availability, integrity and accessibility (database, file system, cloud, SSD/hard drive for long-term, RAM for short-term, backups). Retrieval uses queries and search over indexed criteria, e.g. SQL.'),
+  F('inf',2,'L','Transmission and reception','Transmission: encoded information converted to binary and sent. Reception: capturing the transmitted signals to reconstruct the original form.'),
+  F('inf',2,'L','Filtering and selective attention','Filtering removes unneeded information so focus is on what is relevant. Focusing on the relevant information is selective attention.'),
+  F('inf',1,'L','Application areas of information processing','Communication, business and commerce, education, healthcare, entertainment, infrastructure and transportation, security and privacy, personal productivity, government and public services, environmental management.'),
+  // Architecture
+  F('arc',2,'S','Motherboard','The nervous system of the computer, connecting all pathways. Has the CPU socket, PCIe expansion slots and chipset (the traffic director).'),
+  F('arc',2,'S','BIOS/UEFI','Firmware that tests the hardware on boot (the "spark of life").'),
+  F('arc',2,'S','CMOS battery','Maintains the memory of time and settings.'),
+  F('arc',2,'S','Power Supply Unit (PSU)','The heart. A rectifier (AC-DC converter) turns alternating current into stable direct current. Wattage scales to demand (about 500W office, 1000W gaming).'),
+  F('arc',1,'S','Parts of the CPU','Control Unit (CU): directs data flow. Arithmetic Logic Unit (ALU): math and logic comparisons. Registers: high-speed scratchpad memory.'),
+  F('arc',1,'S','The CPU instruction cycle','Fetch (get instruction from memory), Decode (CU translates it), Execute (ALU carries it out), Store (write results back to memory or registers).'),
+  F('arc',2,'S','Single-core vs multi-core','Single-core: serial processing of one instruction at a time. Multi-core: parallel processing of multiple data streams at once.'),
+  F('arc',2,'S','x86 vs ARM','x86 (Intel/AMD): raw performance, desktops and workstations. ARM: power efficiency, mobile devices and efficient laptops.'),
+  F('arc',2,'S','CPU vs GPU architecture','CPU: a few powerful cores for complex, serial logic. GPU: thousands of smaller cores for parallel processing (graphics, gaming, AI and machine learning).'),
+  F('arc',2,'S','Integrated vs dedicated graphics','Integrated graphics share the system RAM. Dedicated graphics use their own separate RAM.'),
+  F('arc',1,'S','Volatile vs non-volatile memory','Volatile (registers, cache, RAM): erased when power is lost, ultra-fast, low capacity. Non-volatile storage (HDD, SSD, flash): survives power loss, slower, massive capacity.'),
+  F('arc',2,'S','Memory hierarchy (kitchen metaphor)','CPU is the master chef: registers are the hands, cache is the cutting board, RAM is the kitchen counter. More RAM lets more tasks run without slowing down.'),
+  F('arc',1,'S','RAM','Random Access Memory: the main working memory holding the active OS and running applications.'),
+  F('arc',2,'S','HDD vs SSD','HDD: moving magnetic platters, high capacity, slower, physical wear. SSD: solid-state NAND flash, no moving parts, significantly faster and more durable.'),
+  F('arc',2,'S','Display technologies','LCD (liquid crystals), LED (efficient backlighting), OLED (self-lit pixels for true blacks).'),
+  F('arc',2,'S','Printer types','Inkjet (sprays liquid ink), laser (toner powder and heat), plotter (vector lines).'),
+  F('arc',2,'S','Network hardware','Router: the traffic director for the LAN. Modem (modulator-demodulator): translates digital data to analog for ISP cables. NIC: the motherboard\'s physical bridge to the network.'),
+  F('arc',2,'S','Wired vs wireless connections','Wired (Ethernet): physical cable, high speed, stability, security. Wireless (Wi-Fi/Bluetooth): radio waves for LAN internet or short-range peripherals.'),
+  F('arc',2,'S','Thermal throttling','If cooling fails, hardware intentionally slows its clock speed to prevent permanent heat damage, so performance drops.'),
+  F('arc',2,'S','Cooling methods','Air cooling: heat sinks absorb heat and fans blow it away (cost-effective, standard). Liquid cooling: closed-loop fluid carries heat to a radiator (high efficiency).'),
+  // OS
+  F('os',1,'L','What is an operating system?','A program that acts as an interface between the computer user and the hardware and controls program execution. It manages hardware and software resources (file, memory and process management, I/O, peripherals) and gives users a convenient interface.'),
+  F('os',1,'L','Five types of operating system (lecturer\'s list)','Batch processing, real-time, time-sharing, distributed, networked.'),
+  F('os',2,'L','Batch processing OS','Collects similar jobs into batches and runs them one at a time with no direct user interaction. Early 1950s. Examples: payroll, bank statements.'),
+  F('os',2,'L','Job and turnaround time','Job: the set of program instructions (program and data) for one computation task. Turnaround time: from job submission until execution completes and results are ready.'),
+  F('os',2,'L','JCL','Job Control Language: commands embedded in the batch stream that mark the beginning and end of a job and control loading and execution of programs.'),
+  F('os',2,'L','Batch OS advantages','Shares resources among many users, handles large repeated work easily, can run when the computer is idle (e.g. night), works offline, very little idle time.'),
+  F('os',2,'L','Batch OS disadvantages','Takes a long time, difficult to debug, costly, delay between data collection and processing, waits for unknown time if a job errors, operators must be trained.'),
+  F('os',2,'L','Time-sharing OS','Lets multiple users use one computer at the same time by sharing CPU time in slices. Each task gets an equal time slot. Interactive, gives users the impression of full control.'),
+  F('os',2,'L','Time-sharing advantages','Reduces CPU response time and idle time, equal opportunity per task, quick response, avoids duplication of software.'),
+  F('os',2,'L','Time-sharing disadvantages','Reliability problems, security and integrity of user programs and data, data communication problems.'),
+  F('os',2,'L','Real-Time OS (RTOS)','Processes events within a strict deadline. Correct results delivered after the deadline count as failure. Key objective: quick response time.'),
+  F('os',2,'L','Response time (RTOS)','The time taken by the system to respond to an input and display the required updated information.'),
+  F('os',2,'L','Hard, firm and soft real-time systems','Hard: time constraint very short and strict. Firm: deadlines given but missing them does not cause great loss. Soft: deadlines handled softly, operation is degraded if missed.'),
+  F('os',2,'L','RTOS examples','Scientific experiments, medical imaging, industrial control, weapon and missile systems, robots, air traffic control, flight control, airline reservation, aircraft navigation.'),
+  F('os',2,'L','RTOS advantages','Maximum use of devices, very fast task shifting, focus on the running application, suits embedded systems, good memory allocation.'),
+  F('os',2,'L','RTOS disadvantages','Few tasks at once, heavy and expensive resources, complex algorithms, needs specific device drivers and interrupt signals, poor thread priority handling.'),
+  F('os',2,'L','Network Operating System (NOS)','Designed to support workstations and PCs connected on a LAN so devices can communicate and share resources (files, printers). Runs on a server that manages data, users, groups and security.'),
+  F('os',2,'L','Peer-to-peer vs client-server NOS','P2P: all devices equal, cheaper, suits small and medium LANs. Client-server: resources accessed through a server, centrally controlled, more expensive, needs technical maintenance.'),
+  F('os',2,'L','Why is a NOS called tightly coupled?','Users are aware of the underlying configuration of other users and their connections.'),
+  F('os',2,'L','NOS advantages and disadvantages','Advantages: stable centralised servers, security handled at the server, easy upgrades, remote server access. Disadvantages: high server running cost, dependence on a central location, regular maintenance.'),
+  F('os',2,'L','Examples of network operating systems','Windows Server, UNIX, Linux, Mac OS X, Novell NetWare, BSD (also Cisco IOS and Junos in the slides).'),
+  F('os',2,'L','Distributed OS','A single OS that manages resources across multiple independent, networked computers, each with its own memory and CPU, giving the illusion of one powerful computer. Called loosely coupled.'),
+  F('os',2,'L','Distributed OS advantages','Resource sharing across sites, faster data exchange, if one site fails others can continue, reduces load on the host computer and processing delays.'),
+  F('os',2,'L','Distributed OS disadvantages','Security issues, high setup cost, lost data, hard to manage and implement, complicated algorithms, failure of the main network stops communication.'),
+  F('os',1,'L','Two components of the operating system (lecturer\'s list)','Kernel and shell.'),
+  F('os',1,'L','Kernel','The core of the operating system. It is loaded into memory at boot-up and manages the system until shutdown. Handles input/output, memory and process management.'),
+  F('os',1,'L','Shell','A program that exposes the OS\'s services to a user or other programs: the interface between the user and the kernel (the outermost layer). Uses a command-line interface or GUI.'),
+  F('os',2,'L','Shell script','A sequence of shell and operating system commands stored in a file.'),
+  F('os',2,'L','Process management activities','Creation and deletion of user and system processes, suspension and resumption, process synchronisation, and process communication.'),
+  F('os',2,'L','Memory management: three primary responsibilities','Allocation and deallocation of memory space, efficient use of memory for performance and stability, protecting each program\'s memory space.'),
+  F('os',2,'L','File management functions','Creating and deleting files, creating and deleting directories, file manipulation instructions, mapping to permanent storage, backing up files.'),
+  F('os',2,'L','File management tool examples','eFileCabinet, Microsoft OneDrive, Dropbox, Apple iCloud, Google Drive.'),
+  F('os',2,'L','Device management functions','Open and close device drivers, communicate with device drivers, control and monitor device drivers, write and install device drivers.'),
+  F('os',2,'L','Troubleshooting a blue screen','Possible causes: failing hard disk, failing memory, bad application, poorly written drivers, CPU problem. Run manufacturer or BIOS hardware diagnostics, and always save data on the network.'),
+  F('os',2,'L','Troubleshooting software and slow-system problems','System Restore to roll back configuration or driver. Safe Mode for startup failures. Task Manager for CPU and memory use. Windows Update, check disk space, run antivirus or antimalware.'),
+  F('os',2,'S','Kernel vs shell responsibilities (Blueprint)','Kernel: the untouchable core that interacts with hardware (CPU scheduling, RAM allocation, device communication, interrupts). Shell: the translator that turns user commands into OS instructions.'),
+  F('os',2,'S','The 8 pillars of OS control','Process management, memory management, file systems, device (I/O) management, security and access, user interface, networking and IPC, resource scheduling.'),
+  F('os',2,'S','Five OS architectures','Monolithic, layered, microkernel, hybrid, exokernel.'),
+  F('os',3,'S','Monolithic vs microkernel','Monolithic: one unified program in kernel mode, high performance but poor modularity and security (Linux, MS-DOS). Microkernel: minimalist core, critical services only, high fault tolerance and security but message-passing delays (QNX, Minix).'),
+  F('os',3,'S','Hybrid and exokernel','Hybrid: balances performance and security (Windows 11, macOS X). Exokernel: direct hardware access bypassing OS abstractions for maximum performance, with high complexity (ExOS, Nemesis).'),
+  F('os',2,'S','Single-user vs multi-user OS','Single-user: one user at a time, simple, fast, no sharing overhead (single-task MS-DOS, multi-tasking Windows 10/Android/macOS). Multi-user: many users share resources simultaneously (UNIX, Linux, Windows Server) and need skilled administration.'),
+  F('os',2,'S','Mobile, embedded and cloud OS','Mobile (Android, iOS): power-efficient, touch UI. Embedded: constrained hardware, minimal overhead, hyper-reliable. Cloud (AWS, Azure, Chrome OS): virtualised infrastructure with on-demand scalability.'),
+  F('os',2,'S','The Big Six OS landscape','Open source: UNIX, Linux, Android. Proprietary: Windows, macOS, iOS.'),
+  F('os',2,'S','Diagnostic commands in the lab dashboard','winver / msinfo32 (OS build and hardware), ipconfig and ping (networking), Task Manager / resmon (resource use), firewall.cpl, cleanmgr (reclaim storage).'),
+  // Problem solving
+  F('prb',1,'L','Steps in the problem solving process','1. Understanding and analysis of the problem. 2. Development of an algorithm (devising a plan). 3. Coding and implementation. 4. Deployment and maintenance. Testing and documentation happen at each stage.'),
+  F('prb',1,'L','Problem solving (definition)','An act of finding a solution to a perplexing question. It is the foundation of programming and computational thinking.'),
+  F('prb',2,'L','Analytical questions for understanding a problem','What input data is available? What does it represent? What format is it in? Is anything missing? Do I have everything I need? What output am I trying to produce? What should the result look like? What must I compute?'),
+  F('prb',2,'L','What do the analysis questions help you do?','Identify the input data, identify the output requirement, describe the processing requirements, and decide whether a computer is required.'),
+  F('prb',2,'L','Problem decomposition','Using the input, process and output requirements to break the problem into smaller sub-problems, each with data that can be computed.'),
+  F('prb',2,'L','Trick for finding inputs','When you know the output requirement, you can identify the input requirement or data.'),
+  F('prb',1,'L','Variable','A named memory location whose value can change during program execution. In ANSI C all variables must be declared before use, making C a strongly typed language.'),
+  F('prb',1,'L','Data types in C','Numeric (int, float, double), character (char), user-defined (struct, array, union).'),
+  F('prb',2,'L','Sub-problems for "average score of 7 students"','Total score (adding all scores), total number of students (counting), average grade = sum of scores / total number of students.'),
+  F('prb',2,'L','Payroll: tax rule','If basic salary ≤ N5000, tax = 5% of basic salary; otherwise tax = 8%.'),
+  F('prb',2,'L','Payroll: pension, gross and net pay','Pension = 10% of gross pay. Gross pay = basic salary + total allowances. Net pay = gross pay − (tax + pension), and loan repayment if applicable.'),
+  F('prb',2,'L','Payroll: total allowances','Housing + transport + meal subsidy (the slides also list wardrobe).'),
+  F('prb',3,'L','Payroll: input vs output data','Input: employee number, name, basic salary, housing, transport, meal subsidy. Output: also total allowance, gross pay, net pay, tax, contributory pension.')
+];
+
+// ---------------------------------------------------------------- MCQ
+const MCQ = [
+  M('fnd',1,'L','A computer is best defined as an electronic machine that…','accepts data, processes it by specific instructions, and provides results as information',['stores information permanently without processing it','only performs mathematical calculations','connects people over a network'],'This is the definition given in the History of Computer deck.'),
+  M('fnd',2,'L','According to the Problem Solving notes, what is the correct order of a computer scientist\'s work?','Abstraction, modelling, then automation using an algorithm',['Coding, testing, then modelling','Automation, abstraction, then modelling','Deployment, analysis, then abstraction'],'You think (abstraction), turn that picture into a model, then automate it through an algorithm.'),
+  M('fnd',1,'L','Why are computers used to implement algorithms?','They execute algorithms on data amazingly fast and with fewer errors than pencil and paper',['They are intelligent and can think for themselves','They remove the need for algorithms','They can only solve physical problems'],'The slides stress speed, and that manual work is slower and error-prone.'),
+  M('fnd',2,'L','"Garbage in, garbage out" is used in the notes to explain that…','a computer only acts on the instructions it is given, so it is not intelligent',['computers delete unused data automatically','faulty hardware produces rubbish output','only physical problems can be solved'],'A computer cannot think for itself, so bad instructions give bad results.'),
+  M('fnd',2,'L','Where does abstraction start, according to the notes?','In the mind of the problem solver',['In the processor','In the compiler','In the operating system'],'"Abstraction starts from the mind."'),
+  M('fnd',2,'L','Which kind of question is suitable for solving with a computer?','One that does not involve physical activity or emotions',['One that depends on human feelings','One that needs ploughing a field','One with no input data at all'],'The notes say we ask questions that a computer can solve; those do not involve physical activity or emotions.'),
+  M('his',1,'L','Which device was invented in Babylonia in 2400 B.C.?','Abacus',['Slide rule','Pascaline','Napier\'s Bones'],'The abacus: Babylonia 2400 B.C., in its familiar form in China around 500 B.C.'),
+  M('his',2,'L','Who invented Napier\'s Bones, and when?','John Napier, 1614',['Blaise Pascal, 1642','William Oughtred, 1622','Leibniz, 1672'],'Napier invented them in 1614 to multiply, divide and find roots.'),
+  M('his',2,'L','The Slide Rule, invented by William Oughtred, is based on…','Napier\'s idea about logarithms',['Pascal\'s gear wheels','Jacquard\'s punched cards','Babbage\'s engines'],'It was invented in 1622 and used for multiplication, division, roots, logarithms and trigonometry.'),
+  M('his',2,'L','The Pascaline was limited to which operations?','Addition and subtraction',['Multiplication and division','Roots and logarithms','Trigonometry only'],'Pascal\'s machine (1642) could only add and subtract and was too expensive.'),
+  M('his',2,'L','Which machine could add, subtract, multiply and divide automatically?','Stepped Reckoner (Leibniz, 1672)',['Pascaline','Napier\'s Bones','Slide rule'],'The Stepped Reckoner performed all four operations automatically.'),
+  M('his',2,'L','Who is called the "Father of Computer"?','Charles Babbage',['Herman Hollerith','Konrad Zuse','Howard Aiken'],'Babbage designed the Difference Engine (1822) and Analytical Engine (1834).'),
+  M('his',2,'L','Which machine was the first reliable, useful and commercially successful calculating machine and the first mass-produced one?','Arithmometer',['Pascaline','Difference Engine','Stepped Reckoner'],'Invented by Thomas de Colmar in 1820.'),
+  M('his',1,'L','Who is regarded as the first computer programmer in the lecturer\'s slides?','Augusta Ada Byron',['Grace Hopper','Konrad Zuse','Per Georg Scheutz'],'She wrote programs for the Analytical Engine and suggested the binary system to Babbage in 1840.'),
+  M('his',2,'L','The Scheutzian Calculation Engine was notable as the first…','printing calculator',['programmable computer','stored-program computer','portable computer'],'Per Georg Scheutz built it in 1843 based on Babbage\'s Difference Engine.'),
+  M('his',2,'L','Herman Hollerith\'s Tabulating Machine (1890) was designed to…','assist in summarising information and accounting',['weave patterns with punch cards','solve polynomial equations','store programs in memory'],'It was built to summarise data and help with accounting.'),
+  M('his',2,'L','Which machine was the first programmable computer?','Z1',['ENIAC','ABC','EDVAC'],'Konrad Zuse created the Z1 in Germany between 1936 and 1938.'),
+  M('his',2,'L','The Atanasoff-Berry Computer (ABC) was the first…','electronic digital computing device',['commercial computer','stored-program computer','electro-mechanical computer'],'Atanasoff and Berry built it at Iowa State between 1939 and 1942.'),
+  M('his',2,'L','Which was the first electro-mechanical computer?','Harvard Mark 1',['ENIAC','UNIVAC 1','Z1'],'Built by Howard H. Aiken in 1943; also known as the IBM ASCC.'),
+  M('his',1,'L','ENIAC, completed in 1946, was the first…','electronic general-purpose computer',['portable computer','stored-program computer','commercial computer'],'Developed by John Presper Eckert and John W. Mauchly.'),
+  M('his',2,'L','Which machine was the first commercial computer?','UNIVAC 1',['ENIAC','EDVAC','Osborne 1'],'UNIVersal Automatic Computer 1, by Eckert and Mauchly.'),
+  M('his',2,'L','What is EDVAC known as?','The first stored-program computer',['The first portable computer','The first printing calculator','The first commercial computer'],'Its memory holds both the stored program and the data.'),
+  M('his',1,'L','The first portable computer, released in 1981, was the…','Osborne 1',['UNIVAC 1','Harvard Mark 1','Z1'],'Released by the Osborne Computer Corporation.'),
+  M('his',3,'L','The first computer company, the Electronic Controls Company, was founded in 1949 by…','J. Presper Eckert and John Mauchly',['Howard Aiken and Konrad Zuse','Atanasoff and Berry','Babbage and Ada Byron'],'The same pair developed ENIAC and designed UNIVAC.'),
+  M('his',1,'L','Which technology defines first-generation computers?','Vacuum tubes',['Transistors','Integrated circuits','Microprocessors'],'First generation (1946 to 1958) used vacuum tubes and magnetic drums.'),
+  M('his',2,'L','Which generation introduced transistors and assembly languages?','Second',['First','Third','Fourth'],'Second generation (1959 to 1964). One transistor replaced about 40 vacuum tubes.'),
+  M('his',2,'L','The hallmark of the third generation was…','the integrated circuit',['the vacuum tube','the microprocessor','artificial intelligence'],'Transistors were miniaturised onto silicon chips (semiconductors), 1965 to 1970.'),
+  M('his',2,'L','Which generation saw the microprocessor, GUIs and the mouse?','Fourth',['Second','Third','Fifth'],'Thousands of integrated circuits were built onto a single silicon chip; networks led to the Internet.'),
+  M('his',2,'L','The fifth generation of computers is based on…','Artificial Intelligence',['vacuum tubes','magnetic drums','punched cards'],'Uses parallel processing and superconductors, still in development.'),
+  M('his',3,'L','Roughly how many vacuum tubes did one transistor replace?','40',['4','400','4,000'],'The second-generation slides give 40.'),
+  M('his',3,'L','Which pair of machines are both credited to J. Presper Eckert and John Mauchly in the slides?','ENIAC and UNIVAC 1',['Z1 and ABC','Harvard Mark 1 and EDVAC','Pascaline and Arithmometer'],'They developed ENIAC and designed UNIVAC 1, and founded the first computer company.'),
+  M('lng',1,'S','In the Jacquard loom, a hole in the punch card represented…','1 (raise the thread)',['0 (raise the thread)','1 (lower the thread)','a blank instruction'],'Hole = 1 (raise thread), no hole = 0 (lower thread): primitive binary.'),
+  M('lng',2,'S','Ada Lovelace\'s Note G computed…','Bernoulli numbers',['Fibonacci numbers','Prime numbers','Logarithms'],'It is recognised as the first published computer algorithm (1843).'),
+  M('lng',1,'S','What translates assembly mnemonics into machine code?','An assembler',['A compiler','An interpreter','A linker'],'Assembly uses mnemonics (e.g. LOAD R1, 10) which an assembler converts to binary.'),
+  M('lng',2,'S','In the instruction ADD R1, 4, what is R1?','A hardware register',['The operation','An immediate value','A memory address in RAM'],'ADD is the mnemonic, R1 the register, 4 the immediate value.'),
+  M('lng',2,'S','Why was assembly language still limited?','It was non-portable: each CPU architecture needed its own assembly',['It could not use mnemonics','It was slower than binary','It had no assembler'],'Programmers also needed deep knowledge of the CPU architecture.'),
+  M('lng',2,'S','FORTRAN was created by John Backus and an IBM team in 1957 for…','scientific and engineering computation',['business data processing','artificial intelligence','teaching programming'],'It introduced the first highly optimising compiler.'),
+  M('lng',2,'S','COBOL (1959) is known for…','English-like syntax for business and finance data',['pointer arithmetic','list processing','bytecode compilation'],'Created by a committee including Grace Hopper; still runs financial systems.'),
+  M('lng',2,'S','Which language treated code and data as lists and pioneered garbage collection?','LISP',['COBOL','FORTRAN','Pascal'],'John McCarthy at MIT, 1958; functional programming and dynamic typing too.'),
+  M('lng',2,'S','Pascal was designed by Niklaus Wirth mainly as…','a teaching tool enforcing strict declarations and clean block structure',['a language for operating systems','a scripting language for the web','a language for AI'],'It supported the structured programming era.'),
+  M('lng',2,'S','Who created BASIC and where?','Kemeny and Kurtz at Dartmouth (1964)',['Ritchie at Bell Labs','Wirth at ETH','Backus at IBM'],'BASIC was an interpreted language that made coding accessible.'),
+  M('lng',1,'S','Dennis Ritchie created C at Bell Labs in…','1972',['1957','1983','1995'],'C allowed UNIX to be recompiled across architectures.'),
+  M('lng',2,'S','What made C so important for operating systems?','It combined structured control flow with direct memory access and portability',['It only ran on one CPU','It had no pointers','It was an interpreted language'],'UNIX was ported across CPU architectures with minimal changes.'),
+  M('lng',2,'S','Which language introduced classes in 1962?','Simula',['Smalltalk','C++','Java'],'Smalltalk (Alan Kay) later made everything an object.'),
+  M('lng',2,'S','C++ was created by…','Bjarne Stroustrup in 1983',['James Gosling in 1995','Alan Kay in 1970','Guido van Rossum in 1991'],'It added OOP features to C\'s efficiency.'),
+  M('lng',2,'S','Java\'s promise "Write Once, Run Anywhere" depends on…','bytecode run by the Java Virtual Machine',['direct machine-code compilation','pointers','assembly language'],'James Gosling, Sun, 1995.'),
+  M('lng',2,'S','Which of these were created in 1991?','HTML (Berners-Lee) and Python (van Rossum)',['JavaScript and Java','C and Pascal','Swift and Kotlin'],'JavaScript (Eich) came in 1995.'),
+  M('lng',2,'S','Which pair are modern mobile languages?','Swift and Kotlin',['COBOL and Pascal','FORTRAN and LISP','Smalltalk and Simula'],'Swift for Apple/iOS, Kotlin for JetBrains/Android.'),
+  M('lng',3,'S','Why did functional programming see a renaissance (Scala, Haskell)?','Big data and multi-core processors; immutability makes parallel execution safe',['Punch cards returned','Assembly became popular again','Pointers were reintroduced'],'Immutability makes parallel execution predictable.'),
+  M('lng',2,'L','Which is the correct meaning of "semantics" in programming?','The intended interpretation of a statement, keywords or reserved words',['The grammatical rules for constructing a statement','The speed of execution','The size of a program'],'Syntax is the grammatical rules; semantics is the intended meaning.'),
+  M('inf',1,'L','What are the four stages of the information processing cycle?','Input, Processing, Storage, Output',['Input, Output, Memory, Display','Data, Information, Knowledge, Wisdom','Acquire, Record, Assemble, Retrieve'],'These four form the information processing cycle.'),
+  M('inf',1,'L','Information is best described as…','organised data that is meaningful to the receiver and used for decisions',['raw facts with no structure','a type of hardware','any stored file'],'Data is raw facts; information is processed data.'),
+  M('inf',2,'L','Which is an example of information, not just data?','Finding that traffic to the Babcock website from Lagos is increasing while Gombe is decreasing',['The raw number of website visitors','100 years of temperature readings','A list of student names'],'Analysis that gives meaning turns data into information.'),
+  M('inf',1,'L','Which is NOT one of the four characteristics of quality information in the notes?','Cheap',['Timely','Accurate','Complete'],'The fourth is comprehensive.'),
+  M('inf',2,'L','When text is input, it is first encoded using…','ASCII',['ADC','Quantization','Pixelization'],'Each character gets a numeric value, which is then converted to binary.'),
+  M('inf',2,'L','Which sequence correctly describes audio input conversion?','Sampling, quantization, binary representation',['Pixelization, digitization, binary','ASCII, binary, sampling','ADC, ASCII, quantization'],'Sampling the amplitude, quantizing to discrete values, then binary.'),
+  M('inf',2,'L','What is a pixel?','The smallest unit of an image (a picture element holding colour and intensity)',['A sound sample','A type of sensor','A binary digit'],'Pixelization breaks an image into pixels, each assigned a numerical value.'),
+  M('inf',2,'L','Which process converts analog sensor signals to digital values?','Analog to Digital Conversion (ADC)',['ASCII encoding','Pixelization','Quantization of text'],'ADC measures amplitude at regular intervals and assigns a digital value.'),
+  M('inf',2,'L','Quantum computers represent data and instructions as…','q-bits',['bytes','ASCII codes','pixels'],'Qubits instead of classical bits.'),
+  M('inf',2,'L','In communication, encoding takes place at…','the sender side',['the receiver side','the storage device','the router only'],'Encoding converts ideas into a transmittable format; decoding happens at the receiver.'),
+  M('inf',2,'L','Which language is named in the notes for retrieving stored information by query?','SQL',['HTML','ASCII','JCL'],'Retrieval uses query and search over indexed criteria such as keywords, written in SQL.'),
+  M('inf',2,'L','Short-term storage in the notes is provided by…','RAM',['SSD','Cloud storage','Hard drive'],'Persistent storage (hard drives, SSDs) is for long-term; RAM for short-term.'),
+  M('inf',2,'L','Removing unneeded information so the receiver can focus on what matters is called…','filtering',['encoding','reception','decoding'],'Focusing on the relevant information is selective attention.'),
+  M('arc',1,'S','The ALU in a CPU performs…','arithmetic and logic operations',['traffic control of data flow','long-term storage','cooling'],'The Control Unit directs data flow; the ALU does math and logic comparisons.'),
+  M('arc',1,'S','What is the correct order of the CPU instruction cycle?','Fetch, decode, execute, store',['Decode, fetch, store, execute','Execute, fetch, decode, store','Store, fetch, execute, decode'],'Fetch from memory, decode via the CU, execute via the ALU, store the result.'),
+  M('arc',2,'S','Which memory is volatile?','RAM',['SSD','HDD','USB flash drive'],'RAM (and registers, cache) is erased when power is lost.'),
+  M('arc',2,'S','Which component is the "nervous system" connecting all pathways in the Blueprint?','Motherboard',['Power supply unit','GPU','CMOS battery'],'The PSU is the heart; the CPU the brain.'),
+  M('arc',2,'S','What does BIOS/UEFI do on boot?','Tests the hardware',['Cools the processor','Converts AC to DC','Stores user files'],'It is the "spark of life" that tests hardware on boot.'),
+  M('arc',2,'S','The CMOS battery keeps…','time and settings in memory',['the CPU cool','the OS loaded','the fans running'],'It maintains the memory of time and settings.'),
+  M('arc',2,'S','A GPU differs from a CPU because it has…','thousands of smaller cores for parallel processing',['a few powerful cores for serial logic','no cores','only registers'],'Ideal for graphics and AI workloads.'),
+  M('arc',2,'S','ARM architecture is preferred for…','battery-dependent mobile devices because of power efficiency',['high-draw desktops','supercomputers only','hard drives'],'x86 (Intel/AMD) is for raw performance.'),
+  M('arc',2,'S','Which statement about SSDs vs HDDs is correct?','SSDs have no moving parts and are faster and more durable',['HDDs are faster than SSDs','SSDs use magnetic platters','HDDs use NAND flash'],'HDDs use moving magnetic platters and suffer physical wear.'),
+  M('arc',2,'S','Integrated graphics…','share the system RAM',['have their own dedicated RAM','are only found in GPUs','need a separate power supply'],'Dedicated graphics use separate RAM.'),
+  M('arc',2,'S','What does thermal throttling do?','Slows clock speed when the hardware overheats',['Increases clock speed','Shuts down the monitor','Erases RAM'],'It protects hardware, but performance plummets.'),
+  M('arc',2,'S','Which device translates digital data to analog for ISP cables?','Modem',['Router','NIC','Chipset'],'Modem = modulator-demodulator. The router manages the LAN; the NIC is the motherboard\'s bridge.'),
+  M('os',1,'L','An operating system is…','a program that acts as an interface between the user and the hardware and controls program execution',['only a set of games','a type of hardware','a printer driver'],'It also manages hardware and software resources.'),
+  M('os',1,'L','Which is NOT one of the five operating system types in the lecturer\'s notes?','Embedded',['Batch processing','Real-time','Distributed'],'The five are batch, real-time, time-sharing, distributed and networked.'),
+  M('os',2,'L','In a batch OS, what does JCL stand for?','Job Control Language',['Java Control Language','Job Cycle Logic','Joint Computing Layer'],'JCL commands mark the beginning and end of a job and control program loading.'),
+  M('os',2,'L','Turnaround time in batch processing is…','the time from job submission until execution completes and results are ready',['the time to type a program','the CPU\'s idle time','the time to boot'],'A job is the program and data for one task.'),
+  M('os',1,'L','Which are typical examples of batch systems in the lecture?','Payroll and bank statements',['Air traffic control','Video games','Pacemakers'],'Both are produced in bulk at month end.'),
+  M('os',2,'L','Which is a stated disadvantage of batch processing?','It is difficult to debug',['Users interact directly','It responds in microseconds','It needs no trained operators'],'Also takes longer, costly, delays between collection and processing.'),
+  M('os',2,'L','Time-sharing systems are also called interactive systems because…','users give instructions directly and receive intermediate responses',['jobs are grouped into batches','deadlines are strict','all computers act as one'],'Each task gets an equal time slot.'),
+  M('os',2,'L','Which is an advantage of time-sharing?','Quick response and reduced CPU idle time',['No security concerns','Jobs run in secret','Unlimited deadlines'],'Disadvantages include reliability, security and data communication problems.'),
+  M('os',2,'L','In a real-time system, a correct result delivered after its deadline is…','regarded as a failure',['acceptable','faster than expected','irrelevant'],'The key objective is quick response time and meeting deadlines.'),
+  M('os',3,'L','Which real-time type tolerates missed deadlines without great loss?','Firm real-time',['Hard real-time','Batch','Distributed'],'Hard: strict. Firm: deadlines given but misses are not disastrous. Soft: degrade gracefully.'),
+  M('os',2,'L','The time taken to respond to an input and display updated information is called…','response time',['turnaround time','idle time','boot time'],'Turnaround time belongs to batch systems.'),
+  M('os',2,'L','Which describes a peer-to-peer network OS?','All devices are treated equally; cheap and suits small and medium LANs',['One server controls everything and it is expensive','Users are unaware of other computers','It runs only on mainframes'],'Client-server is centrally controlled and more expensive.'),
+  M('os',2,'L','Why are network operating systems called tightly coupled?','Users are aware of other users and the underlying configuration',['They have one shared CPU','They have no server','They run only on one machine'],'Distributed systems are the loosely coupled ones.'),
+  M('os',2,'L','Which OS type gives the illusion that many computers are a single powerful one?','Distributed OS',['Batch OS','Network OS','Time-sharing OS'],'Each node has its own CPU and memory.'),
+  M('os',3,'L','Which is an advantage of a distributed OS in the notes?','If one site fails, the others can continue operating',['It is cheap to set up','It is easy to manage','It needs no algorithms'],'Disadvantages include high setup cost and complexity.'),
+  M('os',1,'L','Which component is the core of the operating system?','Kernel',['Shell','Driver','Compiler'],'The kernel is loaded at boot and manages the system until shutdown.'),
+  M('os',1,'L','The shell is…','the interface between the user and the kernel',['the part that manages hardware directly','a type of RAM','a file system'],'Shells use a command-line interface or GUI.'),
+  M('os',2,'L','Which is a function handled by the kernel in the lecturer\'s slides?','Input/output, memory and process management',['Designing user documents','Printing invoices only','Controlling cooling fans only'],'Listed as I/O management, memory management and process management.'),
+  M('os',2,'L','Which is NOT a major process management activity?','Designing the user\'s spreadsheet',['Creation and deletion of processes','Suspension and resumption','Process synchronisation'],'The fourth is process communication.'),
+  M('os',2,'L','Which is one of the three primary responsibilities of memory management?','Protecting each program\'s memory space',['Printing documents','Designing the shell','Cooling the CPU'],'The others: allocation/deallocation and efficient use of memory.'),
+  M('os',2,'L','Which is a major file management function?','Backing up files',['Overclocking the CPU','Installing a monitor','Designing a flowchart'],'Also creating/deleting files and directories, file manipulation, mapping to permanent storage.'),
+  M('os',2,'L','A shell script is…','a sequence of shell and OS commands stored in a file',['a hardware component','a type of virus','a pixel map'],'Shells work interactively or through scripts.'),
+  M('os',2,'L','If a Windows system starts failing during startup, the notes suggest trying…','Safe Mode',['Overclocking','Disabling the keyboard','Deleting the OS'],'System Restore can roll back configuration; Task Manager shows CPU and memory use.'),
+  M('os',2,'S','Which OS architecture runs only critical services in kernel mode and has high fault tolerance but message-passing delays?','Microkernel',['Monolithic','Exokernel','Hybrid'],'Examples: QNX and Minix.'),
+  M('os',3,'S','Which architecture bypasses OS abstractions for direct hardware access?','Exokernel',['Layered','Microkernel','Monolithic'],'Examples: ExOS and Nemesis; high efficiency, high complexity.'),
+  M('os',3,'S','Which pair of OSes is described as hybrid kernels in the Blueprint?','Windows 11 and macOS X',['Linux and MS-DOS','QNX and Minix','ExOS and Nemesis'],'Linux and MS-DOS are monolithic.'),
+  M('prb',1,'L','What is the first step in the problem solving process?','Understanding and analysis of the problem',['Coding','Deployment','Testing'],'Then algorithm, coding and implementation, deployment and maintenance.'),
+  M('prb',2,'L','Testing and documentation should happen…','at each stage of problem solving',['only at the end','only at the start','only during deployment'],'The note says at each stage there should be testing and proper documentation.'),
+  M('prb',1,'L','A variable is…','a named memory location whose value can change during execution',['a fixed constant','a type of compiler','a hardware port'],'In ANSI C, variables must be declared before use.'),
+  M('prb',2,'L','Why is C called a strongly typed language, according to the slides?','All variables must be declared prior to use',['It has no data types','It has no variables','Types are decided at runtime'],'This property makes C strongly typed.'),
+  M('prb',1,'L','Which of these is a user-defined data type in C?','struct',['int','float','char'],'User defined: struct, array, union.'),
+  M('prb',2,'L','What data type suits the average score of 7 students?','float (or double)',['char','int only','array of char'],'The average is a decimal so it needs a floating-point type.'),
+  M('prb',2,'L','In the payroll problem, what is the tax if basic salary is N4,000?','5% of basic salary',['8% of basic salary','10% of gross pay','No tax'],'If basic salary ≤ N5000 tax is 5%, otherwise 8%.'),
+  M('prb',3,'L','Net pay in the payroll problem is calculated as…','Gross pay − (tax + contributory pension)',['Basic salary + allowances','Gross pay + tax','Tax × pension'],'Pension is 10% of gross pay; gross pay = basic + total allowances.'),
+  M('prb',3,'L','A basic salary is N10,000 and total allowances are N2,000. What is the contributory pension?','N1,200',['N1,000','N800','N1,500'],'Gross pay = 12,000; pension = 10% of gross = 1,200.'),
+  M('prb',3,'L','The employee has basic salary N6,000 and total allowances N4,000 (no loan). What is the net pay?','N8,520',['N9,000','N8,100','N7,500'],'Gross = 10,000. Tax = 8% of 6,000 = 480. Pension = 10% of 10,000 = 1,000. Net = 10,000 − 1,480 = 8,520.'),
+  M('prb',2,'L','What does problem decomposition mean?','Breaking a problem into smaller sub-problems',['Combining programs','Deleting data','Running tests'],'Each sub-problem has data that can be computed.')
+];
+
+// ---------------------------------------------------------------- FILL IN THE GAP
+const GAP = [
+  G('fnd',1,'L','A computer is an electronic machine that accepts ___, processes it according to instructions, and provides results as information.','data'),
+  G('fnd',2,'L','Computer Science is about building ___ models of real-world objects or phenomena.','abstract'),
+  G('fnd',2,'L','Automation is providing a working solution to a problem through the use of an ___.','algorithm'),
+  G('fnd',2,'L','Abstraction starts from the ___.',['mind','human mind','mind of the problem solver']),
+  G('fnd',2,'L','A computer is not intelligent: it works on "garbage in, garbage ___".','out'),
+  G('his',2,'L','The first recorded use of the word "computer" was in the year ___, referring to a person.','1613'),
+  G('his',2,'L','The abacus was invented in ___ in 2400 B.C.','Babylonia'),
+  G('his',2,'L','Napier\'s Bones were invented by John ___ in 1614.','Napier'),
+  G('his',2,'L','The slide rule was invented by William ___ in 1622.','Oughtred'),
+  G('his',2,'L','The ___ was invented by Blaise Pascal in 1642.','Pascaline'),
+  G('his',2,'L','Gottfried Wilhelm ___ invented the Stepped Reckoner in 1672.','Leibniz'),
+  G('his',2,'L','The ___ was invented by Thomas de Colmar in 1820 and was the first mass-produced calculating machine.','Arithmometer'),
+  G('his',1,'L','Charles ___ is called the Father of Computer.','Babbage'),
+  G('his',2,'L','Herman ___ invented the Tabulating Machine in 1890.','Hollerith'),
+  G('his',2,'L','Konrad ___ created the Z1, the first programmable computer.','Zuse'),
+  G('his',2,'L','The Atanasoff-Berry Computer was built at ___ State University.','Iowa'),
+  G('his',2,'L','The Harvard Mark 1 was invented by Howard H. ___.','Aiken'),
+  G('his',1,'L','ENIAC stands for Electronic Numerical Integrator and ___.','Computer'),
+  G('his',2,'L','The ___ was the first commercial computer.',['UNIVAC','UNIVAC 1','UNIVAC I']),
+  G('his',2,'L','___ was the first stored-program computer.','EDVAC'),
+  G('his',2,'L','The first portable computer was the ___ 1, released in 1981.','Osborne'),
+  G('his',1,'L','First generation computers used ___ tubes for circuitry.','vacuum'),
+  G('his',1,'L','Second generation computers replaced vacuum tubes with ___.','transistors'),
+  G('his',1,'L','The third generation was defined by the ___ circuit.','integrated'),
+  G('his',1,'L','The ___ brought the fourth generation, with thousands of circuits on one silicon chip.','microprocessor'),
+  G('his',2,'L','Fifth generation computers are based on ___ Intelligence.',['artificial','Artificial']),
+  G('lng',2,'S','In the Jacquard loom, a hole represented 1 (raise thread) and no hole represented ___.','0'),
+  G('lng',2,'S','Ada Lovelace\'s Note G computed ___ numbers.','Bernoulli'),
+  G('lng',1,'S','Assembly language uses short memorable commands called ___.','mnemonics'),
+  G('lng',2,'S','FORTRAN was created by John ___ and an IBM team in 1957.','Backus'),
+  G('lng',2,'S','COBOL was influenced by ___ Hopper.','Grace'),
+  G('lng',2,'S','LISP was created by John ___ at MIT in 1958.','McCarthy'),
+  G('lng',2,'S','C was created by Dennis ___ at Bell Labs in 1972.','Ritchie'),
+  G('lng',2,'S','Java programs run on the Java ___ Machine (JVM).','Virtual'),
+  G('lng',2,'S','C++ was created by Bjarne ___ in 1983.','Stroustrup'),
+  G('lng',2,'L','___ are the grammatical rules of constructing a statement in a programming language.','Syntax'),
+  G('inf',1,'L','___ is the representation of raw facts, concepts or instructions in a formalised manner.','Data'),
+  G('inf',2,'L','Processed data that is meaningful to the receiver is called ___.','information'),
+  G('inf',1,'L','The four stages of the information processing cycle are input, processing, storage and ___.','output'),
+  G('inf',2,'L','Text is encoded using the American Standard Code for Information Interchange, or ___.','ASCII'),
+  G('inf',2,'L','The smallest unit of an image, a picture element, is a ___.','pixel'),
+  G('inf',2,'L','Sensor input is converted by Analog to Digital ___ (ADC).','Conversion'),
+  G('inf',2,'L','Quantum computers represent data as ___.',['qubits','q-bits','qbits']),
+  G('inf',2,'L','Encoding happens at the sender side; ___ happens at the receiver side.','decoding'),
+  G('inf',2,'L','Information is retrieved from a database using a query language such as ___.','SQL'),
+  G('arc',1,'S','The CPU\'s ___ Unit directs the flow of data.','Control'),
+  G('arc',1,'S','The CPU cycle is fetch, decode, execute and ___.','store'),
+  G('arc',2,'S','___ memory is erased instantly when power is lost.',['Volatile','volatile']),
+  G('arc',2,'S','The ___ is the part of the motherboard acting as the traffic director.','chipset'),
+  G('arc',2,'S','A ___ converts AC to DC power inside the PSU.',['rectifier']),
+  G('arc',2,'S','Thermal ___ slows the clock speed to stop hardware overheating.','throttling'),
+  G('arc',2,'S','A ___ is the "traffic director" that manages the Local Area Network.','router'),
+  G('os',1,'L','An operating system acts as an ___ between the computer user and the hardware.','interface'),
+  G('os',2,'L','In batch systems, OS commands are written in ___ (Job Control Language).','JCL'),
+  G('os',2,'L','The time from job submission until results are ready is called ___ time.','turnaround'),
+  G('os',2,'L','Time-sharing systems are called ___ systems because the user can interact directly.','interactive'),
+  G('os',2,'L','In real-time systems, the time taken to respond to an input is the ___ time.','response'),
+  G('os',2,'L','A ___ real-time system has a very short and strict time constraint.','hard'),
+  G('os',2,'L','A network OS is called a ___ coupled system, while a distributed OS is loosely coupled.','tightly'),
+  G('os',1,'L','The ___ is the core of the operating system.','kernel'),
+  G('os',1,'L','The ___ is the interface between the user and the kernel.','shell'),
+  G('os',2,'L','A shell ___ is a sequence of shell and OS commands stored in a file.','script'),
+  G('os',2,'L','Windows ___ is a rollback tool used to return to a previous configuration.',['System Restore','Restore']),
+  G('prb',1,'L','The first step of problem solving is understanding and ___ of the problem.','analysis'),
+  G('prb',2,'L','Breaking a problem into smaller sub-problems is called problem ___.','decomposition'),
+  G('prb',1,'L','A ___ is a named memory location whose value can change during program execution.','variable'),
+  G('prb',2,'L','C is a ___ typed language because variables must be declared before use.','strongly'),
+  G('prb',2,'L','Gross pay = basic salary + total ___.','allowances'),
+  G('prb',2,'L','In the payroll problem, pension is ___ percent of gross pay.','10')
+];
+
+// ---------------------------------------------------------------- TRUE / FALSE
+const TF = [
+  T('fnd',1,'L','A computer is an electronic machine that accepts data, processes it, and provides information.',true,'This is the definition in the History of Computer deck.'),
+  T('fnd',2,'L','Computers are intelligent and do not depend on the instructions they receive.',false,'A computer only acts on instructions given to it: garbage in, garbage out.'),
+  T('fnd',2,'L','Abstraction starts from the mind.',true,'The Problem Solving deck says so directly.'),
+  T('fnd',2,'L','Modelling means making the picture of the solution in your mind into a model.',true,'Thinking leads to modelling.'),
+  T('fnd',2,'L','Computer Science questions usually involve physical activity and emotions.',false,'Questions suited to computers do not involve physical activity or emotions.'),
+  T('his',2,'L','The first recorded use of "computer" referred to a person who carried out calculations.',true,'Recorded in 1613, and the usage continued until the middle of the 20th century.'),
+  T('his',2,'L','The abacus was invented in China in 500 B.C. and nowhere earlier.',false,'It was invented in Babylonia in 2400 B.C.; the familiar form was used in China around 500 B.C.'),
+  T('his',2,'L','The slide rule is normally used for addition and subtraction.',false,'It is used for multiplication, division, roots, logarithms and trigonometry, not normally addition or subtraction.'),
+  T('his',2,'L','The Pascaline was limited to addition and subtraction.',true,'And it was too expensive.'),
+  T('his',2,'L','Leibniz\'s Stepped Reckoner could add, subtract, multiply and divide automatically.',true,'Invented in 1672.'),
+  T('his',2,'L','The Jacquard Loom was controlled by punched cards.',true,'It is an automatic mechanical loom.'),
+  T('his',2,'L','The Arithmometer was the first mass-produced calculating machine.',true,'Thomas de Colmar, 1820.'),
+  T('his',2,'L','Charles Babbage invented the Z1.',false,'Konrad Zuse created the Z1. Babbage designed the Difference and Analytical Engines.'),
+  T('his',2,'L','Ada Byron wrote programs for the Analytical Engine.',true,'She is called the first computer programmer in the slides.'),
+  T('his',2,'L','Per Georg Scheutz built the first printing calculator, based on Babbage\'s Difference Engine.',true,'1843.'),
+  T('his',3,'L','The Z1 was the first electronic digital computing device.',false,'That was the Atanasoff-Berry Computer. The Z1 was the first programmable computer.'),
+  T('his',2,'L','The Harvard Mark 1 was the first electro-mechanical computer.',true,'Howard Aiken, 1943.'),
+  T('his',2,'L','ENIAC was the first electronic general-purpose computer.',true,'Completed in 1946 by Eckert and Mauchly.'),
+  T('his',3,'L','EDVAC is described as the first commercial computer.',false,'UNIVAC 1 was the first commercial computer. EDVAC was the first stored-program computer.'),
+  T('his',2,'L','The Osborne 1 was the first portable computer.',true,'Released in 1981.'),
+  T('his',2,'L','Second generation computers used vacuum tubes.',false,'They used transistors; vacuum tubes were first generation.'),
+  T('his',2,'L','One transistor replaced about 40 vacuum tubes.',true,'Stated in the second generation slide.'),
+  T('his',2,'L','Third generation computers could run many applications at once through an operating system.',true,'Users also used keyboards and monitors.'),
+  T('his',2,'L','Fourth generation computers saw the development of GUIs, the mouse and the Internet.',true,'Powered by the microprocessor.'),
+  T('his',1,'L','The fifth generation is already complete and fully AI-based.',false,'It is still in development.'),
+  T('lng',2,'S','In the Jacquard loom, a hole represented 0 and no hole represented 1.',false,'Hole = 1 (raise thread), no hole = 0 (lower thread).'),
+  T('lng',2,'S','Ada Lovelace\'s Note G is recognised as the first published computer algorithm.',true,'It computed Bernoulli numbers.'),
+  T('lng',1,'S','Machine code is written in readable mnemonics.',false,'Machine code is pure binary; assembly uses mnemonics.'),
+  T('lng',2,'S','Assembly language is portable across all CPUs.',false,'Each CPU architecture needs its own assembly language.'),
+  T('lng',2,'S','FORTRAN used an optimising compiler that translated whole programs into machine code.',true,'John Backus and IBM, 1957.'),
+  T('lng',2,'S','COBOL was designed mainly for scientific computing.',false,'COBOL targeted business and finance; FORTRAN targeted science.'),
+  T('lng',2,'S','LISP treats code and data as lists.',true,'Created by John McCarthy at MIT in 1958.'),
+  T('lng',2,'S','Pascal was designed as an educational language.',true,'Niklaus Wirth designed it to enforce strict declarations and clean structure.'),
+  T('lng',2,'S','C was created by Bjarne Stroustrup in 1972.',false,'C was by Dennis Ritchie (1972). Stroustrup created C++ in 1983.'),
+  T('lng',2,'S','Java compiles to an intermediate bytecode run by the JVM.',true,'James Gosling, 1995.'),
+  T('lng',2,'S','Simula (1962) introduced classes.',true,'Smalltalk then made everything an object.'),
+  T('lng',2,'L','Syntax is the intended meaning of a statement, while semantics is its grammatical form.',false,'It is the reverse: syntax is grammatical rules; semantics is intended interpretation.'),
+  T('inf',1,'L','Data and information mean exactly the same thing.',false,'Data is raw facts; information is processed data meaningful to the receiver.'),
+  T('inf',2,'L','Timely, accurate, complete and comprehensive are characteristics of quality information.',true,'All four are listed in the notes.'),
+  T('inf',1,'L','The information processing cycle consists of input, processing, storage and output.',true,'These are the four stages.'),
+  T('inf',2,'L','Keyboards, scanners, joysticks and sensors are input tools.',true,'Input data is converted into binary.'),
+  T('inf',2,'L','Audio input is converted by pixelization.',false,'Audio uses sampling, quantization and binary; pixelization is for images.'),
+  T('inf',2,'L','A pixel is the smallest unit of an image.',true,'It holds colour and intensity information.'),
+  T('inf',2,'L','Numeric input is converted directly into binary.',true,'No intermediate encoding is required in the notes.'),
+  T('inf',2,'L','Encoding takes place at the receiver side of communication.',false,'Encoding happens at the sender; decoding at the receiver.'),
+  T('inf',2,'L','RAM is used for short-term storage while hard drives and SSDs are for long-term storage.',true,'As described in the storage and retrieval slide.'),
+  T('arc',1,'S','The Control Unit performs the arithmetic in the CPU.',false,'The ALU performs arithmetic and logic; the Control Unit directs data flow.'),
+  T('arc',2,'S','Registers are high-speed scratchpad memory inside the CPU.',true,'They are the "hands" in the kitchen metaphor.'),
+  T('arc',2,'S','RAM keeps its data when power is lost.',false,'RAM is volatile.'),
+  T('arc',2,'S','An SSD has moving magnetic platters.',false,'That describes an HDD; an SSD uses NAND flash with no moving parts.'),
+  T('arc',2,'S','A GPU has thousands of smaller cores suited to parallel processing.',true,'Used for graphics and AI.'),
+  T('arc',2,'S','Thermal throttling increases clock speed to improve cooling.',false,'It reduces clock speed to prevent overheating.'),
+  T('arc',2,'S','A router manages the Local Area Network.',true,'It is the traffic director.'),
+  T('os',1,'L','An operating system controls the execution of programs and acts as an interface between the user and hardware.',true,'Stated in the lecturer\'s first OS slide.'),
+  T('os',2,'L','Batch processing requires direct interaction between the user and the computer while the job runs.',false,'There is no interaction between the user and the computer during a batch job.'),
+  T('os',2,'L','Payroll systems and bank statements are examples of batch systems.',true,'Typically run at month end.'),
+  T('os',2,'L','Batch jobs are executed one at a time.',true,'The OS transfers control automatically from one job to the next.'),
+  T('os',2,'L','Time-sharing systems give each task an equal time slot.',true,'This reduces CPU idle time and gives quick response.'),
+  T('os',2,'L','In a real-time system, a late result is still considered correct.',false,'A result after the deadline means the system has failed.'),
+  T('os',2,'L','Hard real-time systems have very short and strict time constraints.',true,'Firm and soft systems are more tolerant.'),
+  T('os',2,'L','Peer-to-peer network OSes are typically more expensive than client-server ones.',false,'P2P is cheaper; client-server is more expensive and needs more technical maintenance.'),
+  T('os',2,'L','A distributed OS is described as loosely coupled.',true,'Each node has its own CPU and memory.'),
+  T('os',2,'L','The shell is the core of the operating system.',false,'The kernel is the core; the shell is the interface to it.'),
+  T('os',2,'L','The kernel is loaded into memory at boot-up and manages the system until shutdown.',true,'From the shell and kernel slide.'),
+  T('os',2,'L','Memory management includes protecting the memory space of each program.',true,'Along with allocation/deallocation and efficient use.'),
+  T('os',2,'L','Blue screens may be caused by failing memory or poorly written drivers.',true,'Also failing hard disk, bad application or CPU problems.'),
+  T('os',3,'S','Monolithic kernels offer high performance but poor modularity.',true,'Examples: Linux and MS-DOS in the Blueprint.'),
+  T('os',3,'S','A microkernel puts all services in kernel mode.',false,'Only critical services run in kernel mode, for fault tolerance and security.'),
+  T('prb',1,'L','Testing and documentation should happen at every stage of problem solving.',true,'Stated under the steps in problem solving.'),
+  T('prb',2,'L','Coding is the first step of the problem solving process.',false,'Understanding and analysing the problem comes first.'),
+  T('prb',2,'L','Identifying the output requirement helps you identify the input requirement.',true,'This is the "trick" in the lecturer\'s notes.'),
+  T('prb',2,'L','In ANSI C, variables must be declared before use.',true,'This makes C strongly typed.'),
+  T('prb',2,'L','int, float and double are character data types in C.',false,'They are numeric types; char is the character type.'),
+  T('prb',3,'L','If basic salary is N7,000, the tax is 5% of basic salary.',false,'Tax is 5% only if basic salary ≤ N5000; otherwise 8%.'),
+  T('prb',3,'L','Pension is 10% of gross pay, not of basic salary.',true,'Gross pay = basic salary + total allowances.')
+];
+
+const SRC_LABEL = { L: "Lecturer's notes", S: 'Supplementary' };
+const DIFF_LABEL = { 1: 'Easy', 2: 'Medium', 3: 'Hard' };
+
+// Difficulty calibration: confusable pairs, dates and multi-step items are marked Hard.
+(function(){
+  const hard=['The Slide Rule, invented by William Oughtred','Which machine was the first programmable computer','The Atanasoff-Berry Computer (ABC) was the first','Which was the first electro-mechanical computer','Which machine was the first commercial computer','What is EDVAC known as','Which generation introduced transistors','Which of these were created in 1991','Which statement about SSDs vs HDDs','Integrated graphics','Why are network operating systems called tightly coupled','Which OS architecture runs only critical services','Which is NOT a major process management activity','What data type suits the average','In the payroll problem, what is the tax if','Which language treated code and data as lists','Why was assembly language still limited','In the instruction ADD R1, 4','Which sequence correctly describes audio','Which process converts analog sensor','Atanasoff-Berry Computer was built','invented by Blaise Pascal in 1642','A network OS is called a','Windows ___ is a rollback','In batch systems, OS commands','The first recorded use of the word','Konrad ___ created the Z1','EDVAC is described','Peer-to-peer network OSes are typically more','Syntax is the intended meaning','The abacus was invented in China','The slide rule is normally used','Assembly language is portable','The Control Unit performs the arithmetic','Encoding takes place at the receiver','Hard, firm and soft real-time systems','Thermal throttling','Monolithic vs microkernel','Hybrid and exokernel','Payroll: input vs output data'];
+  [...FLASH,...MCQ,...GAP,...TF].forEach(x=>{const s=x.front||x.q;if(hard.some(h=>s.includes(h)))x.d=3});
+})();
+
+// Gap items explain themselves by showing the completed sentence from the course notes.
+GAP.forEach(g=>{ if(!g.why) g.why = 'Completed: ' + g.q.replace('___', g.a[0]); });
+
+</script>
+<script>
+/* ===== Study Hub core: utils, storage, import parsing, question generation ===== */
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-3);
+const norm = s => String(s == null ? '' : s).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
+const fmtT = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? h + 'h ' + m + 'm' : m ? m + 'm ' + (x < 10 ? '0' : '') + x + 's' : x + 's'; };
+const clock = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+const fmtD = ts => new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtDT = ts => fmtD(ts) + ', ' + new Date(ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+const dayKey = ts => { const d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+const lev = (a, b) => { const m = a.length, n = b.length; if (!m) return n; if (!n) return m; let p = []; for (let j = 0; j <= n; j++) p[j] = j; for (let i = 1; i <= m; i++) { let c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; };
+const TYPES = { mcq: 'Multiple choice', gap: 'Fill in the gap', tf: 'True / false', theory: 'Theory', flash: 'Flashcards' };
+const SRC = { lec: "Lecturer's notes", sup: 'Supplementary', ai: 'Claude', auto: 'Auto' };
+
+/* ---------- storage ---------- */
+const KEY = 'studyhub-v2', AKEY = 'studyhub-v2-active';
+const memLS = {}; const ST = { ok: true, quota: false };
+function lsGet(k) { try { const v = localStorage.getItem(k); return v; } catch (e) { ST.ok = false; return memLS[k] || null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { memLS[k] = v; ST.ok = false; return false; } }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { } delete memLS[k]; }
+let S = { v: 2, courses: {}, order: [], sessions: [], stats: {} };
+try { const raw = lsGet(KEY); if (raw) { const o = JSON.parse(raw); if (o && o.v === 2) S = o; } } catch (e) { }
+function save() {
+  let s = JSON.stringify(S);
+  if (lsSet(KEY, s)) { ST.ok = true; ST.quota = false; return true; }
+  for (let i = S.sessions.length - 1; i >= 0; i--) { if (S.sessions[i].items) { S.sessions[i].items = null; S.sessions[i].ans = null; S.sessions[i].trimmed = true; if (lsSet(KEY, JSON.stringify(S))) { ST.quota = false; return true; } } }
+  ST.quota = true; return false;
+}
+function sizeKB() { try { return Math.round((localStorage.getItem(KEY) || '').length / 1024); } catch (e) { return 0; } }
+
+/* ---------- script loader ---------- */
+const loaded = {};
+function loadScript(url) { return loaded[url] || (loaded[url] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = url; s.onload = res; s.onerror = () => { delete loaded[url]; rej(new Error('Could not load ' + url)); }; document.head.appendChild(s); })); }
+const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+const PDFW = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+/* ---------- import: file -> sections [{t,x}] ---------- */
+function xmlDoc(s) { return new DOMParser().parseFromString(s, 'application/xml'); }
+function paras(doc, pTag, tTag) {
+  const out = []; const ps = doc.getElementsByTagName(pTag);
+  for (let i = 0; i < ps.length; i++) { const ts = ps[i].getElementsByTagName(tTag); let t = ''; for (let j = 0; j < ts.length; j++) t += ts[j].textContent; t = t.replace(/\s+/g, ' ').trim(); out.push({ t, el: ps[i] }); }
+  return out;
+}
+async function parsePptx(buf) {
+  await loadScript(JSZIP); const z = await JSZip.loadAsync(buf); const secs = [];
+  const names = Object.keys(z.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/(\d+)\.xml/)[1]) - parseInt(b.match(/(\d+)\.xml/)[1]));
+  for (const n of names) {
+    const num = n.match(/(\d+)\.xml/)[1]; const lines = paras(xmlDoc(await z.files[n].async('string')), 'a:p', 'a:t').map(p => p.t).filter(Boolean);
+    const nn = 'ppt/notesSlides/notesSlide' + num + '.xml'; let notes = [];
+    if (z.files[nn]) notes = paras(xmlDoc(await z.files[nn].async('string')), 'a:p', 'a:t').map(p => p.t).filter(t => t && !/^\d+$/.test(t));
+    if (!lines.length && !notes.length) continue;
+    secs.push({ t: (lines[0] || 'Slide ' + num).slice(0, 90), x: lines.slice(1).concat(notes).join('\n') });
+  }
+  return secs;
+}
+async function parseDocx(buf) {
+  await loadScript(JSZIP); const z = await JSZip.loadAsync(buf); const f = z.files['word/document.xml']; if (!f) throw new Error('No document body found');
+  const doc = xmlDoc(await f.async('string')); const ps = paras(doc, 'w:p', 'w:t'); const secs = []; let cur = null;
+  ps.forEach(p => {
+    if (!p.t) return; const st = p.el.getElementsByTagName('w:pStyle')[0]; const sv = st ? (st.getAttribute('w:val') || '') : '';
+    if (/^(Heading|Title)/i.test(sv)) { cur = { t: p.t.slice(0, 90), x: '' }; secs.push(cur); }
+    else { if (!cur) { cur = { t: 'Introduction', x: '' }; secs.push(cur); } cur.x += (cur.x ? '\n' : '') + p.t; }
+  });
+  if (secs.length <= 1) return chunkText(ps.map(p => p.t).filter(Boolean).join('\n'));
+  return secs;
+}
+async function parsePdf(buf) {
+  await loadScript(PDFJS); await loadScript(PDFW);
+  const lib = window.pdfjsLib; if (!lib) throw new Error('PDF reader failed to load');
+  const pdf = await lib.getDocument({ data: new Uint8Array(buf), disableFontFace: true }).promise; const secs = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const tc = await (await pdf.getPage(p)).getTextContent(); let lines = [], line = '', y = null;
+    tc.items.forEach(it => { const yy = it.transform ? Math.round(it.transform[5]) : 0; if (y !== null && Math.abs(yy - y) > 3) { if (line.trim()) lines.push(line.trim()); line = ''; } line += it.str + (it.hasEOL ? '\n' : ''); y = yy; });
+    if (line.trim()) lines.push(line.trim()); lines = lines.join('\n').split('\n').map(s => s.trim()).filter(Boolean);
+    if (!lines.length) continue;
+    secs.push({ t: (lines[0].length <= 80 ? lines[0] : 'Page ' + p), x: (lines[0].length <= 80 ? lines.slice(1) : lines).join('\n') });
+  }
+  return secs;
+}
+function chunkText(txt) {
+  const secs = []; let cur = null; const lines = txt.replace(/\r/g, '').split('\n');
+  lines.forEach(raw => {
+    const l = raw.trim(); if (!l) { if (cur && cur.x.length > 900) cur = null; return; }
+    const h = l.match(/^#{1,4}\s+(.*)$/);
+    if (h) { cur = { t: h[1].slice(0, 90), x: '' }; secs.push(cur); return; }
+    if (!cur) { cur = { t: l.length <= 80 && lines.length > 3 && !/[.!?]$/.test(l) ? l : 'Notes ' + (secs.length + 1), x: '' }; secs.push(cur); if (cur.t === l) return; }
+    cur.x += (cur.x ? '\n' : '') + l;
+  });
+  return secs.filter(s => s.x || s.t);
+}
+async function parseFile(file) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (ext === 'ppt' || ext === 'doc') throw new Error('Old .' + ext + ' files cannot be read. Save it as .' + ext + 'x or PDF and add it again.');
+  if (ext === 'pptx') return { kind: 'PowerPoint', secs: await parsePptx(await file.arrayBuffer()) };
+  if (ext === 'docx') return { kind: 'Word', secs: await parseDocx(await file.arrayBuffer()) };
+  if (ext === 'pdf') return { kind: 'PDF', secs: await parsePdf(await file.arrayBuffer()) };
+  if (['txt', 'md', 'markdown', 'text', 'csv'].indexOf(ext) >= 0) return { kind: 'Text', secs: chunkText(await file.text()) };
+  throw new Error('.' + ext + ' is not supported. Use PowerPoint, Word, PDF, or text.');
+}
+const docChars = d => d.sections.reduce((n, s) => n + s.t.length + s.x.length, 0);
+
+/* ---------- chunks (for generation) ---------- */
+function chunksOf(course, docIds) {
+  const out = [];
+  course.docs.filter(d => !docIds || docIds.has(d.id)).forEach(d => {
+    let buf = '', n = 0, tt = [];
+    const flush = () => { if (buf.trim().length > 150) { out.push({ key: d.id + ':' + n, doc: d.name, text: buf, titles: tt }); n++; } buf = ''; tt = []; };
+    d.sections.forEach(s => { const piece = '## ' + s.t + '\n' + s.x + '\n\n'; if (buf.length + piece.length > 6500) flush(); buf += piece.length > 7000 ? piece.slice(0, 7000) : piece; tt.push(s.t); });
+    flush();
+  });
+  return out;
+}
+
+/* ---------- Auto (offline) generator ---------- */
+const STOP = new Set('about above after again against because before being below between both could does doing down during each from further have having here itself just more most other over same should some such than that their them then there these they this those through under until very were what when where which while will with would your into also been only onto upon using used uses make made many much'.split(' '));
+function sentencesOf(text) {
+  const out = [];
+  text.split('\n').forEach(line => {
+    line = line.replace(/^[•\-*▪●\d.)\s]+/, '').trim();
+    if (line.length < 25) return;
+    if (line.length > 240) line.split(/(?<=[.!?])\s+(?=[A-Z])/).forEach(p => { if (p.length >= 25 && p.length <= 260) out.push(p.trim()); });
+    else out.push(line);
+  });
+  return out;
+}
+function defOf(line) {
+  let m = line.match(/^([A-Z][^:]{2,50}):\s+(.{20,})$/); if (m && m[1].split(' ').length <= 7) return { term: m[1].trim(), def: m[2].trim() };
+  m = line.match(/^(?:An? |The )?([A-Za-z][A-Za-z0-9\s\-\/()']{2,50}?)\s+(?:is|are|refers to|means|is defined as|can be defined as|is called|is known as)\s+(?:an? |the )?(.{20,})$/i);
+  if (m && m[1].trim().split(' ').length <= 6 && !/^(it|this|that|there|which|these|those|he|she|they|we)$/i.test(m[1].trim())) return { term: m[1].trim(), def: m[2].trim() };
+  m = line.match(/^(.{3,50}?)\s[-–—]\s(.{25,})$/); if (m && m[1].split(' ').length <= 6) return { term: m[1].trim(), def: m[2].trim() };
+  return null;
+}
+function autoGen(course, docIds, types) {
+  const chunks = chunksOf(course, docIds); const secs = [];
+  course.docs.filter(d => !docIds || docIds.has(d.id)).forEach(d => d.sections.forEach(s => secs.push({ doc: d.name, t: s.t, x: s.x })));
+  const freq = {}; secs.forEach(s => (s.t + ' ' + s.x).toLowerCase().split(/[^a-z]+/).forEach(w => { if (w.length >= 6 && !STOP.has(w)) freq[w] = (freq[w] || 0) + 1; }));
+  const defs = [], sents = [];
+  secs.forEach(s => sentencesOf(s.x).forEach(l => { const d = defOf(l); if (d) defs.push({ term: d.term, def: d.def, line: l, topic: s.t.length <= 60 ? s.t : s.doc, doc: s.doc }); else if (l.length >= 45 && l.length <= 220) sents.push({ line: l, topic: s.t.length <= 60 ? s.t : s.doc, doc: s.doc }); }));
+  const seenTerm = new Set(); const D = defs.filter(d => { const k = norm(d.term); if (seenTerm.has(k) || k.length < 3) return false; seenTerm.add(k); return true; });
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1); const out = []; const cut = (s, n) => s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s;
+  const diff = s => s.length > 160 ? 3 : s.length > 90 ? 2 : 1;
+  if (types.has('flash')) {
+    D.forEach(d => out.push({ type: 'flash', topic: d.topic, d: 2, src: 'auto', front: 'Define: ' + d.term, back: cut(d.def, 320) }));
+    secs.forEach(s => { const bl = s.x.split('\n').filter(Boolean); if (bl.length >= 2 && s.t.length >= 3 && s.t.length <= 70) out.push({ type: 'flash', topic: s.t, d: 2, src: 'auto', front: s.t.replace(/[:.]$/, '') + ': what do you need to know?', back: cut(bl.slice(0, 5).join(' • '), 360) }); });
+  }
+  if (types.has('gap')) {
+    D.forEach(d => { const i = d.line.toLowerCase().indexOf(d.term.toLowerCase()); if (i >= 0 && d.line.length <= 240) out.push({ type: 'gap', topic: d.topic, d: d.term.split(' ').length > 2 ? 3 : 2, src: 'auto', q: d.line.slice(0, i) + '___' + d.line.slice(i + d.term.length), a: [d.term], why: d.line }); });
+    sents.forEach(s => { const ws = s.line.split(/\s+/); let best = null, bf = 1e9; ws.forEach((w, i) => { const c = w.replace(/[^A-Za-z0-9\-]/g, ''); const lw = c.toLowerCase(); if (i === 0 || c.length < 6 || STOP.has(lw) || !/^[A-Za-z]/.test(c)) return; const f = freq[lw] || 1; if (f < bf && ws.filter(x => x.replace(/[^A-Za-z0-9\-]/g, '').toLowerCase() === lw).length === 1) { bf = f; best = { w, c }; } }); if (best) out.push({ type: 'gap', topic: s.topic, d: diff(s.line), src: 'auto', q: s.line.replace(best.w, best.w.replace(best.c, '___')), a: [best.c], why: s.line }); });
+  }
+  if (types.has('mcq') && D.length >= 4) {
+    D.forEach((d, i) => {
+      const others = shuf(D.filter((x, j) => j !== i && norm(x.term) !== norm(d.term) && !norm(x.term).includes(norm(d.term)) && !norm(d.term).includes(norm(x.term)))); if (others.length < 3) return;
+      if (i % 2 === 0) out.push({ type: 'mcq', topic: d.topic, d: 2, src: 'auto', q: 'Which term fits this description? “' + cut(d.def, 200) + '”', a: cap(d.term), w: others.slice(0, 3).map(x => cap(x.term)), why: d.line });
+      else out.push({ type: 'mcq', topic: d.topic, d: 2, src: 'auto', q: 'Which statement best describes “' + d.term + '”?', a: cap(cut(d.def, 150)), w: others.slice(0, 3).map(x => cap(cut(x.def, 150))), why: d.line });
+    });
+  }
+  if (types.has('tf') && D.length >= 2) {
+    D.forEach((d, i) => { const o = D[(i + 1 + Math.floor(Math.random() * (D.length - 1))) % D.length]; if (norm(o.term) === norm(d.term)) return; const t = i % 2 === 0; out.push({ type: 'tf', topic: d.topic, d: 2, src: 'auto', q: d.term + ' — ' + cut(t ? d.def : o.def, 200), a: t, why: t ? d.line : 'That description belongs to “' + o.term + '”. ' + d.term + ': ' + cut(d.def, 200) }); });
+  }
+  if (types.has('theory')) {
+    secs.forEach(s => { if (s.x.length < 220 || s.t.length < 3 || s.t.length > 80) return; const ds = sentencesOf(s.x).map(defOf).filter(Boolean).map(x => x.term); const words = {}; s.x.toLowerCase().split(/[^a-z]+/).forEach(w => { if (w.length >= 6 && !STOP.has(w)) words[w] = (words[w] || 0) + 1; }); const top = Object.keys(words).sort((a, b) => words[b] - words[a]).slice(0, 5); const pts = Array.from(new Set(ds.concat(top))).slice(0, 6); if (pts.length < 3) return; out.push({ type: 'theory', topic: s.t, d: 3, src: 'auto', q: /\?$/.test(s.t) ? s.t : 'Explain: ' + s.t + '.', model: cut(s.x.split('\n').join(' '), 900), pts }); });
+  }
+  return out;
+}
+
+/* ---------- Claude (sample) generator ---------- */
+let sampleFn = null, sampleChecked = false;
+async function getSample() { if (sampleChecked) return sampleFn; sampleChecked = true; try { sampleFn = (window.claude && window.claude.use) ? await window.claude.use('sample') : null; } catch (e) { sampleFn = null; } return sampleFn; }
+function aiPrompt(course, chunk, cnt) {
+  const shape = { flash: '"flash":[{"front":"term or question","back":"answer in one or two sentences","topic":"short subtopic name","d":2}]', mcq: '"mcq":[{"q":"question","a":"correct option","w":["wrong 1","wrong 2","wrong 3"],"why":"one-sentence explanation","topic":"short subtopic name","d":2}]', gap: '"gap":[{"q":"sentence with exactly one ___ blank","a":["answer","accepted alternative"],"why":"one-sentence explanation","topic":"short subtopic name","d":2}]', tf: '"tf":[{"q":"statement","a":true,"why":"one-sentence explanation","topic":"short subtopic name","d":2}]', theory: '"theory":[{"q":"Explain / Describe / Compare question","model":"model answer, 3 to 6 sentences","pts":["key point 1","key point 2","key point 3"],"topic":"short subtopic name","d":3}]' };
+  const keys = Object.keys(cnt).filter(k => cnt[k] > 0);
+  return 'You write exam-practice questions for the university course "' + course.name + '".\nUse ONLY the study material below. Do not use outside knowledge and do not invent facts. If the material is thin, write fewer questions instead of padding. Skip administrative text such as slide numbers, course codes, lecturer names and dates of lectures.\nReturn ONLY one JSON object, with no markdown fences, in exactly this shape:\n{' + keys.map(k => shape[k]).join(',\n ') + '}\nHow many: ' + keys.map(k => k + ' ' + cnt[k]).join(', ') + '.\nRules: "d" is difficulty (1 easy, 2 medium, 3 hard). MCQ wrong options must be plausible, similar in style and length to the correct one, and clearly wrong according to the material. Each gap answer must be a word or short phrase copied from the material. About half of the true/false statements should be false, made by changing one key fact. Every question must make sense on its own, without the slides.\n\nSTUDY MATERIAL (' + chunk.doc + '):\n' + chunk.text;
+}
+function cleanAI(o, chunk, types) {
+  const out = []; if (!o || typeof o !== 'object') return out; const mat = norm(chunk.text);
+  const S1 = (v, n) => typeof v === 'string' && v.trim().length > 0 && v.length <= (n || 600);
+  const base = x => ({ topic: S1(x.topic, 60) ? x.topic.trim() : chunk.doc, d: [1, 2, 3].indexOf(x.d) >= 0 ? x.d : 2, src: 'ai' });
+  (types.has('flash') && Array.isArray(o.flash) ? o.flash : []).forEach(x => { if (x && S1(x.front, 300) && S1(x.back, 700)) out.push(Object.assign(base(x), { type: 'flash', front: x.front.trim(), back: x.back.trim() })); });
+  (types.has('mcq') && Array.isArray(o.mcq) ? o.mcq : []).forEach(x => { if (!x || !S1(x.q, 500) || !S1(x.a, 300) || !Array.isArray(x.w)) return; const w = Array.from(new Set(x.w.filter(v => S1(v, 300) && norm(v) !== norm(x.a)))).slice(0, 3); if (w.length === 3) out.push(Object.assign(base(x), { type: 'mcq', q: x.q.trim(), a: x.a.trim(), w, why: S1(x.why, 500) ? x.why.trim() : '' })); });
+  (types.has('gap') && Array.isArray(o.gap) ? o.gap : []).forEach(x => { if (!x || !S1(x.q, 500) || (x.q.match(/___/g) || []).length !== 1) return; const a = (Array.isArray(x.a) ? x.a : [x.a]).filter(v => S1(v, 100)).map(v => v.trim()); if (!a.length || mat.indexOf(norm(a[0])) < 0) return; out.push(Object.assign(base(x), { type: 'gap', q: x.q.trim(), a, why: S1(x.why, 500) ? x.why.trim() : '' })); });
+  (types.has('tf') && Array.isArray(o.tf) ? o.tf : []).forEach(x => { if (x && S1(x.q, 500) && typeof x.a === 'boolean') out.push(Object.assign(base(x), { type: 'tf', q: x.q.trim(), a: x.a, why: S1(x.why, 500) ? x.why.trim() : '' })); });
+  (types.has('theory') && Array.isArray(o.theory) ? o.theory : []).forEach(x => { if (x && S1(x.q, 400) && S1(x.model, 1600) && Array.isArray(x.pts) && x.pts.filter(p => S1(p, 200)).length >= 2) out.push(Object.assign(base(x), { type: 'theory', q: x.q.trim(), model: x.model.trim(), pts: x.pts.filter(p => S1(p, 200)).slice(0, 8) })); });
+  return out;
+}
+const itemKey = x => x.type + '|' + norm(x.type === 'flash' ? x.front : x.q).slice(0, 140);
+function addToBank(course, items) {
+  const have = new Set(course.bank.map(itemKey)); let added = 0, dup = 0;
+  items.forEach(x => { const k = itemKey(x); if (have.has(k)) { dup++; return; } have.add(k); x.id = 'q' + uid(); course.bank.push(x); added++; });
+  return { added, dup };
+}
+async function generate(course, o, onProg, signal) {
+  const types = o.types, total = o.total, per = Math.max(1, Math.ceil(total / types.size)); const res = { added: 0, dup: 0, byType: {}, errors: 0, engine: o.engine, note: '' };
+  const tally = items => { const r = addToBank(course, items); res.added += r.added; res.dup += r.dup; items.forEach(x => { res.byType[x.type] = (res.byType[x.type] || 0) + 1; }); };
+  if (o.engine === 'auto') {
+    onProg(0.2, 'Reading your materials…'); const all = autoGen(course, o.docs, types); const mine = [];
+    Array.from(types).forEach(t => { const have = new Set(course.bank.map(itemKey)); mine.push.apply(mine, shuf(all.filter(x => x.type === t && !have.has(itemKey(x)))).slice(0, per)); });
+    tally(mine); onProg(1, 'Done'); if (!mine.length) res.note = 'The Auto engine found nothing it could turn into questions here. It works best on notes that contain definitions such as "Term: meaning" or "X is a Y". Claude can handle any kind of notes.'; return res;
+  }
+  const sm = await getSample(); if (!sm) throw { code: 'unavailable', message: 'Claude is not available in this view.' };
+  const all = chunksOf(course, o.docs); if (!all.length) throw { code: 'empty', message: 'There is no readable text in the selected materials.' };
+  const gen = course.gen || (course.gen = {}); const ordered = shuf(all).sort((a, b) => (gen[a.key] || 0) - (gen[b.key] || 0));
+  const nChunks = Math.min(ordered.length, 12, Math.max(1, Math.ceil(total / 9))); const picked = ordered.slice(0, nChunks);
+  const cnt = {}; types.forEach(t => { cnt[t] = Math.max(2, Math.min(8, Math.ceil(per / nChunks) + 1)); });
+  for (let i = 0; i < picked.length; i++) {
+    if (signal.aborted) { res.note = 'Stopped.'; break; }
+    onProg(i / picked.length, 'Asking Claude about part ' + (i + 1) + ' of ' + picked.length + '…');
+    try { const r = await sm.json(aiPrompt(course, picked[i], cnt), { modelTier: 'default', signal, cache: false }); tally(cleanAI(r, picked[i], types)); gen[picked[i].key] = (gen[picked[i].key] || 0) + 1; }
+    catch (e) { if (signal.aborted || (e && e.code === 'aborted')) { res.note = 'Stopped.'; break; } if (e && (e.code === 'not_granted' || e.code === 'rate_limited' || e.code === 'unavailable')) { res.note = e.code === 'not_granted' ? 'Claude was not allowed to run, so generation stopped.' : e.code === 'rate_limited' ? 'Claude is rate limited right now. What was generated so far is saved. Try again in a few minutes.' : 'Claude is not available in this view.'; if (!res.added && e.code !== 'rate_limited') throw e; break; } res.errors++; }
+  }
+  onProg(1, 'Done'); return res;
+}
+
+/* ===== Study Hub UI: state, views, sessions, events ===== */
+const UI = { imp: { busy: false, log: [] }, gen: { running: false, prog: 0, msg: '', types: new Set(['mcq', 'gap', 'theory', 'flash']), docs: null, n: 20, engine: '', res: null }, prac: { mode: 'practice', types: new Set(['mcq', 'gap', 'tf', 'theory']), n: 20, topics: new Set(), d: 0, pri: 'smart', mins: 0, cid: '' }, bank: { type: '', topic: '', more: 1 }, hist: { mode: '' }, rf: 'wrong', hasAI: false, cf: '', newCourse: false, backup: '', ncName: '' };
+let A = null, TMR = null, GCTL = null;
+
+/* ---------- helpers ---------- */
+const view = () => $('#view');
+function toast(m) { const d = document.createElement('div'); d.setAttribute('role', 'status'); d.textContent = m; d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:50;max-width:90vw;font-size:.92rem'; document.body.appendChild(d); setTimeout(() => d.remove(), 3800); }
+function go(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
+function route() { const h = (location.hash || '#home').slice(1).split('-'); return { r: h[0] || 'home', id: h[1], tab: h[2], sid: h[3] }; }
+function sessOf(cid) { return S.sessions.filter(s => s.cid === cid); }
+function cstats(cid) {
+  const ss = sessOf(cid); let n = 0, ok = 0, secs = 0; const per = {}, ty = {}, days = new Set();
+  ss.forEach(s => { n += s.n; ok += s.ok; secs += s.secs || 0; days.add(dayKey(s.ts)); [[s.per, per], [s.ty, ty]].forEach(p => { for (const k in p[0]) { const o = p[1][k] || (p[1][k] = [0, 0]); o[0] += p[0][k][0]; o[1] += p[0][k][1]; } }); });
+  let streak = 0; const d = new Date(); if (!days.has(dayKey(d.getTime()))) d.setDate(d.getDate() - 1); while (days.has(dayKey(d.getTime()))) { streak++; d.setDate(d.getDate() - 1); }
+  return { ss, n, ok, secs, per, ty, streak, last: ss.length ? ss[0].ts : 0, days };
+}
+function allStats() { let n = 0, secs = 0, ss = S.sessions.length; const days = new Set(); S.sessions.forEach(s => { n += s.n; secs += s.secs || 0; days.add(dayKey(s.ts)); }); let streak = 0; const d = new Date(); if (!days.has(dayKey(d.getTime()))) d.setDate(d.getDate() - 1); while (days.has(dayKey(d.getTime()))) { streak++; d.setDate(d.getDate() - 1); } return { n, secs, ss, streak }; }
+const cls = p => p >= 75 ? 'g' : p >= 50 ? 'w' : 'b';
+const bar = (p, c) => '<div class="bar ' + (c || cls(p)) + '"><i style="width:' + p + '%"></i></div>';
+const trow = (name, ok, n, extra) => { const p = pct(ok, n); return '<div class="trow"><span class="nm">' + esc(name) + ' <span class="small">(' + n + ')</span>' + (extra || '') + '</span><span class="pc">' + p + '%</span>' + bar(p) + '</div>'; };
+const statBox = (n, l) => '<div class="stat"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>';
+const topicsOf = c => { const m = {}; c.bank.forEach(x => { m[x.topic] = (m[x.topic] || 0) + 1; }); return m; };
+const typeCounts = c => { const m = { mcq: 0, gap: 0, tf: 0, theory: 0, flash: 0 }; c.bank.forEach(x => { m[x.type]++; }); return m; };
+
+/* ---------- sample course (COS101) ---------- */
+function cosCourse() {
+  const tn = {}; TOPICS.forEach(t => { tn[t.id] = t.name; }); const sm = { L: 'lec', S: 'sup' }; const bank = [];
+  FLASH.forEach((x, i) => bank.push({ id: 'cos-f' + i, type: 'flash', topic: tn[x.t], d: x.d, src: sm[x.s], front: x.front, back: x.back }));
+  MCQ.forEach((x, i) => bank.push({ id: 'cos-m' + i, type: 'mcq', topic: tn[x.t], d: x.d, src: sm[x.s], q: x.q, a: x.a, w: x.w, why: x.why }));
+  GAP.forEach((x, i) => bank.push({ id: 'cos-g' + i, type: 'gap', topic: tn[x.t], d: x.d, src: sm[x.s], q: x.q, a: x.a, why: x.why }));
+  TF.forEach((x, i) => bank.push({ id: 'cos-t' + i, type: 'tf', topic: tn[x.t], d: x.d, src: sm[x.s], q: x.q, a: x.a, why: x.why }));
+  return { id: 'cos101', name: 'COS101: Introduction to Computing', created: Date.now(), docs: [], bank, gen: {} };
+}
+function addSample() { if (S.courses.cos101) return; S.courses.cos101 = cosCourse(); S.order.push('cos101'); save(); }
+
+/* ---------- grading ---------- */
+function cover(it, text) { const t = norm(text); if (!t) return { m: [], x: it.pts.slice(), p: 0 }; const m = [], x = []; it.pts.forEach(p => { const toks = norm(p).split(' ').filter(w => w.length >= 4); const need = toks.length ? toks : norm(p).split(' ').filter(Boolean); const hit = need.filter(w => t.indexOf(w.length > 6 ? w.slice(0, w.length - 1) : w) >= 0).length; (need.length && hit / need.length >= 0.6 ? m : x).push(p); }); return { m, x, p: it.pts.length ? m.length / it.pts.length : 0 }; }
+function estTheory(it, text) { const c = cover(it, text).p; return c >= 0.6 ? 1 : c >= 0.3 ? 0.5 : 0; }
+function grade(it, r) {
+  if (it.type === 'mcq') return { s: r === it.ci ? 1 : 0 };
+  if (it.type === 'tf') return { s: r === it.a ? 1 : 0 };
+  if (it.type === 'gap') { const g = norm(r || ''); if (!g) return { s: 0 }; for (const a of it.a) { const n = norm(a); if (g === n) return { s: 1 }; if (n.length >= 5 && lev(g, n) <= 1) return { s: 1, close: true }; } return { s: 0 }; }
+  if (it.type === 'theory') return { s: estTheory(it, r || '') };
+  return { s: 0 };
+}
+
+/* ---------- build + run sessions ---------- */
+function snap(x) { const o = Object.assign({}, x); if (x.type === 'mcq') { o.opts = shuf([x.a].concat(x.w)); o.ci = o.opts.indexOf(x.a); } return o; }
+function pool(c, cfg) {
+  let p = c.bank.filter(x => cfg.mode === 'flash' ? x.type === 'flash' : (x.type !== 'flash' && cfg.types.has(x.type)));
+  if (cfg.topics.size) p = p.filter(x => cfg.topics.has(x.topic)); if (cfg.d) p = p.filter(x => x.d === cfg.d);
+  if (cfg.pri === 'missed') p = p.filter(x => { const s = S.stats[x.id]; return s && s.ok < s.seen; });
+  return p;
+}
+function order(p, pri) {
+  if (pri !== 'smart') return shuf(p); const now = Date.now();
+  return p.map(x => { const s = S.stats[x.id]; let w; if (!s || !s.seen) w = 1 + Math.random() * 0.4; else { const acc = s.ok / s.seen; w = (1 - acc) * 1.3 + Math.min(1, (now - s.last) / (14 * 864e5)) * 0.4 + Math.random() * 0.25; } return { x, w }; }).sort((a, b) => b.w - a.w).map(o => o.x);
+}
+function begin(cid, cfg, itemsOverride) {
+  const c = S.courses[cid]; let items;
+  if (itemsOverride) items = shuf(itemsOverride).map(snap); else { let p = order(pool(c, cfg), cfg.pri); if (cfg.n) p = p.slice(0, cfg.n); items = (cfg.mode === 'exam' ? shuf(p) : p.length > 1 && cfg.pri === 'smart' ? shuf(p) : p).map(snap); }
+  if (!items.length) { toast('No questions match those settings.'); return; }
+  const now = Date.now(); const limit = cfg.mode === 'exam' ? Math.max(1, cfg.mins || items.length) * 60 : 0;
+  A = { id: 's' + uid(), cid, mode: cfg.mode, ts: now, items, ans: {}, res: {}, rev: {}, idx: 0, secs: 0, last: now, limit, deadline: limit ? now + limit * 1000 : 0, flip: false };
+  saveActive(); go('course-' + cid + '-session');
+}
+function saveActive() { if (A) lsSet(AKEY, JSON.stringify(A)); }
+function loadActive() { try { const r = lsGet(AKEY); if (r) { const a = JSON.parse(r); if (a && a.items && S.courses[a.cid]) A = a; } } catch (e) { } }
+function touch() { if (!A) return; const now = Date.now(); if (A.mode !== 'exam') A.secs += Math.min(120, (now - A.last) / 1000); A.last = now; }
+function startTimer() { stopTimer(); if (A && A.mode === 'exam') { TMR = setInterval(tick, 500); tick(); } }
+function stopTimer() { if (TMR) { clearInterval(TMR); TMR = null; } }
+function tick() { if (!A || A.mode !== 'exam') return stopTimer(); const left = (A.deadline - Date.now()) / 1000; const el = $('#tm'); if (el) { el.textContent = clock(left); el.classList.toggle('low', left < 60); } if (left <= 0) { finish(true); } }
+
+function finish(auto) {
+  const s = A; if (!s) return; touch(); stopTimer(); const items = [], ans = {}, res = {}, rev = {}, autoR = {};
+  s.items.forEach((it, i) => {
+    const answered = s.res[i] !== undefined || (s.mode === 'exam') || (it.type === 'theory' && s.rev[i]);
+    if (!answered) return; let r = s.res[i];
+    if (r === undefined) { r = s.mode === 'flash' ? 0 : it.type === 'theory' ? estTheory(it, s.ans[i] || '') : grade(it, s.ans[i]).s; if (it.type === 'theory') autoR[items.length] = true; }
+    const j = items.length; items.push(it); if (s.ans[i] !== undefined) ans[j] = s.ans[i]; res[j] = r; if (s.rev[i]) rev[j] = true;
+  });
+  if (!items.length) { lsDel(AKEY); A = null; toast('Nothing was answered, so the session was not saved.'); go('course-' + s.cid + '-practice'); return; }
+  const per = {}, ty = {}; let ok = 0;
+  items.forEach((it, i) => { const r = res[i]; ok += r; (per[it.topic] = per[it.topic] || [0, 0]); per[it.topic][0] += r; per[it.topic][1]++; (ty[it.type] = ty[it.type] || [0, 0]); ty[it.type][0] += r; ty[it.type][1]++; const st = S.stats[it.id] || (S.stats[it.id] = { seen: 0, ok: 0, last: 0 }); st.seen++; st.ok += r; st.last = Date.now(); });
+  const secs = s.mode === 'exam' ? Math.min(s.limit, Math.round((Date.now() - s.ts) / 1000)) : Math.round(s.secs);
+  const done = { id: s.id, cid: s.cid, mode: s.mode, ts: s.ts, secs, n: items.length, ok, per, ty, items, ans, res, rev, auto: autoR, timedOut: !!auto, planned: s.items.length };
+  S.sessions.unshift(done); save(); lsDel(AKEY); A = null; toast('Session saved.'); go('course-' + s.cid + '-review-' + done.id);
+}
+function rate(sid, i, v) { const s = S.sessions.find(x => x.id === sid); if (!s || !s.items) return; const it = s.items[i], d = v - s.res[i]; s.res[i] = v; delete s.auto[i]; s.ok += d; s.per[it.topic][0] += d; s.ty[it.type][0] += d; const st = S.stats[it.id]; if (st) st.ok = Math.max(0, st.ok + d); save(); render(); }
+
+/* ---------- charts ---------- */
+function trend(ss) {
+  const pts = ss.slice(0, 20).reverse(); if (pts.length < 2) return '<p class="note">The trend chart appears after your second session.</p>';
+  const W = 600, H = 190, L = 34, R = 14, T = 12, B = 24, n = pts.length; const x = i => L + (W - L - R) * i / (n - 1), y = p => T + (H - T - B) * (1 - p / 100);
+  let g = ''; [0, 50, 100].forEach(v => { g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" style="stroke:var(--line)"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + v + '%</text>'; });
+  const d = pts.map((s, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(pct(s.ok, s.n)).toFixed(1)).join(' ');
+  const area = d + ' L' + x(n - 1).toFixed(1) + ' ' + y(0) + ' L' + x(0).toFixed(1) + ' ' + y(0) + ' Z';
+  const last = pts[n - 1], lp = pct(last.ok, last.n);
+  return '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Score of your last ' + n + ' sessions">' + g + '<path d="' + area + '" style="fill:var(--accent);opacity:.12"/><path d="' + d + '" style="fill:none;stroke:var(--accent);stroke-width:2.5"/>' + pts.map((s, i) => '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(pct(s.ok, s.n)).toFixed(1) + '" r="' + (i === n - 1 ? 5 : 3) + '" style="fill:var(--accent)"/>').join('') + '<text x="' + (x(n - 1) - 4) + '" y="' + (y(lp) - 9) + '" text-anchor="end" style="fill:var(--ink);font-weight:600">' + lp + '%</text><text x="' + L + '" y="' + (H - 6) + '">' + fmtD(pts[0].ts) + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end">' + fmtD(last.ts) + '</text></svg>';
+}
+function activity(cid) { const ss = sessOf(cid); const days = []; const d = new Date(); for (let i = 13; i >= 0; i--) { const x = new Date(d); x.setDate(d.getDate() - i); days.push({ k: dayKey(x.getTime()), n: 0, t: x.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' }) }); } ss.forEach(s => { const e = days.find(z => z.k === dayKey(s.ts)); if (e) e.n += s.n; }); const mx = Math.max.apply(null, days.map(z => z.n).concat([1])); return '<div class="stk" role="img" aria-label="Questions answered per day, last 14 days">' + days.map(z => '<i class="' + (z.n ? '' : 'z') + '" style="height:' + (z.n ? Math.max(8, Math.round(100 * z.n / mx)) : 3) + '%" title="' + esc(z.t) + ': ' + z.n + ' answered"></i>').join('') + '</div><div class="row sp small"><span>14 days ago</span><span>Today</span></div>'; }
+
+/* ---------- views ---------- */
+function crumbs(r, c) {
+  const el = $('#crumbs'), tb = $('#tabs');
+  el.innerHTML = '<a class="brand" href="#home">Study Hub</a>' + (c ? '<span class="sep">/</span><span class="cn">' + esc(c.name) + '</span>' : '');
+  if (!c) { tb.innerHTML = ''; return; }
+  const tabs = [['overview', 'Overview'], ['materials', 'Materials'], ['bank', 'Questions'], ['practice', 'Practice'], ['history', 'History']]; const cur = r.tab === 'session' || r.tab === 'review' ? (r.tab === 'review' ? 'history' : 'practice') : r.tab;
+  tb.innerHTML = tabs.map(t => '<a href="#course-' + c.id + '-' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</a>').join('');
+}
+function vHome() {
+  const ids = S.order.filter(id => S.courses[id]); const a = allStats(); let h = '';
+  h += '<div><h1 class="h-page">Your courses</h1><p class="sub">Add a course, import your notes, and Study Hub turns them into practice questions. Every session is saved and tracked.</p></div>';
+  if (!ids.length) h += '<div class="card stack"><h2 class="h-sec" style="margin:0">Start in three steps</h2><ol class="stack" style="margin:0;padding-left:20px"><li><b>Create a course</b> for a subject you are studying.</li><li><b>Import materials</b>: PowerPoint, Word, PDF or pasted notes.</li><li><b>Generate questions</b>, then practice or sit a timed exam. Progress shows up here.</li></ol></div>';
+  else h += '<div class="grid">' + statBox(a.ss, 'sessions') + statBox(a.n, 'questions answered') + statBox(fmtT(a.secs), 'study time') + statBox(a.streak + (a.streak === 1 ? ' day' : ' days'), 'current streak') + '</div>';
+  if (ids.length) h += '<div class="grid wide">' + ids.map(id => { const c = S.courses[id], st = cstats(id), p = pct(st.ok, st.n); return '<a class="card course" href="#course-' + id + '-overview"><h3>' + esc(c.name) + '</h3><div class="row"><span class="badge">' + c.docs.length + ' material' + (c.docs.length === 1 ? '' : 's') + '</span><span class="badge">' + c.bank.length + ' questions</span><span class="badge">' + st.ss.length + ' session' + (st.ss.length === 1 ? '' : 's') + '</span></div>' + (st.n ? '<div><div class="row sp small"><span>Accuracy</span><b>' + p + '%</b></div>' + bar(p) + '</div><p class="small">Last studied ' + fmtD(st.last) + '</p>' : '<p class="small">No sessions yet.</p>') + '</a>'; }).join('') + '</div>';
+  h += '<div class="card stack"><h2 class="h-sec" style="margin:0">Add a course</h2>' + '<div class="row"><div style="flex:1 1 240px;min-width:0"><label class="lbl" for="nc-name">Course name</label><input type="text" id="nc-name" data-in="ncname" maxlength="80" placeholder="e.g. BIO201 Cell Biology" value="' + esc(UI.ncName) + '"></div><button class="btn pri" data-act="new-course" style="align-self:flex-end">Create course</button></div>' + (S.courses.cos101 ? '' : '<div class="row"><button class="btn" data-act="add-sample">Load the COS101 sample course</button><span class="note">' + (FLASH.length + MCQ.length + GAP.length + TF.length) + ' questions from the original COS101 decks.</span></div>') + '</div>';
+  h += '<div class="card stack"><h2 class="h-sec" style="margin:0">Your data</h2><p class="note">Courses, materials and history are saved in this browser (' + sizeKB() + ' KB used). They do not sync to other devices or other people’s copies. Use a backup file to move them.</p>' + (!ST.ok ? '<div class="card warn" role="alert">This browser is blocking storage, so nothing will be kept after you close the page. Try a normal (non-private) window.</div>' : '') + (ST.quota ? '<div class="card warn" role="alert">Storage is full. Old session details were trimmed. Delete materials or export a backup.</div>' : '') + '<div class="row"><button class="btn" data-act="export">Export backup</button><label class="btn" for="imp-json" style="cursor:pointer">Import backup</label><input type="file" id="imp-json" accept=".json,application/json" data-chg="impjson" hidden></div>' + (UI.backup ? '<div><p class="note">Copy this text and save it as a .json file:</p><textarea readonly id="bk" style="min-height:90px">' + esc(UI.backup) + '</textarea></div>' : '') + '</div>';
+  return h;
+}
+function vOverview(c) {
+  const st = cstats(c.id); let h = '';
+  const act = A && A.cid === c.id;
+  h += '<div class="row sp"><h1 class="h-page">Progress</h1><a class="btn pri" href="#course-' + c.id + '-practice">Start practising</a></div>';
+  if (act) h += '<div class="card warn row sp"><span>You have an unfinished ' + A.mode + ' session.</span><a class="btn sm" href="#course-' + c.id + '-session">Resume</a></div>';
+  if (!c.bank.length && !c.docs.length) h += '<div class="card stack"><h2 class="h-sec" style="margin:0">This course is empty</h2><p class="sub">Add your lecture notes under Materials. Then generate questions under Questions.</p><div class="row"><a class="btn pri" href="#course-' + c.id + '-materials">Add materials</a></div></div>';
+  else if (!c.bank.length) h += '<div class="card stack"><h2 class="h-sec" style="margin:0">Materials added, no questions yet</h2><p class="sub">Generate questions from your ' + c.docs.length + ' material' + (c.docs.length === 1 ? '' : 's') + '.</p><div class="row"><a class="btn pri" href="#course-' + c.id + '-bank">Generate questions</a></div></div>';
+  h += '<div class="grid">' + statBox(st.ss.length, 'sessions') + statBox(st.n, 'questions answered') + statBox(st.n ? pct(st.ok, st.n) + '%' : '–', 'overall accuracy') + statBox(fmtT(st.secs), 'study time') + statBox(st.streak + (st.streak === 1 ? ' day' : ' days'), 'current streak') + '</div>';
+  if (!st.ss.length) { h += '<div class="card"><p class="sub">No sessions yet. Charts and topic breakdowns fill in as you practise.</p></div>'; }
+  else {
+    h += '<div class="card"><h2 class="h-sec">Score by session</h2>' + trend(st.ss) + '</div>';
+    const tp = Object.keys(st.per).sort((a, b) => pct(st.per[a][0], st.per[a][1]) - pct(st.per[b][0], st.per[b][1]));
+    h += '<div class="card stack"><h2 class="h-sec" style="margin:0">Accuracy by topic <span class="small">weakest first</span></h2>' + tp.map(t => trow(t, st.per[t][0], st.per[t][1], st.per[t][1] >= 3 && pct(st.per[t][0], st.per[t][1]) < 60 ? ' <button class="chip" style="min-height:28px;padding:2px 10px" data-act="drill-topic" data-v="' + esc(t) + '">Practise</button>' : '')).join('') + '</div>';
+    const tk = Object.keys(st.ty); h += '<div class="grid wide"><div class="card stack"><h2 class="h-sec" style="margin:0">By question type</h2>' + tk.map(k => trow(TYPES[k] || k, st.ty[k][0], st.ty[k][1])).join('') + '</div><div class="card"><h2 class="h-sec">Questions per day</h2>' + activity(c.id) + '</div></div>';
+    const weak = Object.keys(S.stats).map(id => { const x = c.bank.find(b => b.id === id); const s = S.stats[id]; return x && s.seen >= 1 && s.ok / s.seen < 0.6 ? { x, s } : null; }).filter(Boolean).sort((a, b) => a.s.ok / a.s.seen - b.s.ok / b.s.seen || b.s.seen - a.s.seen);
+    if (weak.length) h += '<div class="card"><div class="row sp"><h2 class="h-sec" style="margin:0">Weak spots <span class="small">' + weak.length + ' question' + (weak.length === 1 ? '' : 's') + ' below 60%</span></h2><button class="btn sm pri" data-act="drill-weak">Practise these</button></div><div class="list" style="margin-top:8px">' + weak.slice(0, 5).map(w => '<div class="li"><div class="tx">' + esc(w.x.type === 'flash' ? w.x.front : w.x.q) + '</div><span class="badge bad">' + pct(w.s.ok, w.s.seen) + '% in ' + w.s.seen + '</span></div>').join('') + '</div></div>';
+  }
+  h += '<div class="card stack"><h2 class="h-sec" style="margin:0">Course settings</h2><div class="row"><div style="flex:1 1 240px;min-width:0"><label class="lbl" for="rn">Name</label><input type="text" id="rn" maxlength="80" value="' + esc(c.name) + '"></div><button class="btn" data-act="rename" style="align-self:flex-end">Rename</button></div><div class="row"><button class="btn dng" data-act="del-course">' + (UI.cf === 'c' + c.id ? 'Tap again to delete the course and its history' : 'Delete course') + '</button></div></div>';
+  return h;
+}
+function vMaterials(c) {
+  let h = '<div><h1 class="h-page">Materials</h1><p class="sub">Questions are built only from what you add here. Files are read in your browser and stored in this browser.</p></div>';
+  h += '<div class="card stack"><div class="drop" id="dz"><p><b>Drop files here</b> or choose them</p><p class="note" style="margin:6px 0 12px">PowerPoint (.pptx), Word (.docx), PDF, or text/Markdown. Speaker notes in slides are included.</p><label class="btn pri" for="imp-files" style="cursor:pointer">Choose files</label><input type="file" id="imp-files" multiple accept=".pptx,.docx,.pdf,.txt,.md,.markdown,.csv" data-chg="impfiles" hidden></div>';
+  if (UI.imp.busy) h += '<p class="note" role="status">Reading files…</p>';
+  if (UI.imp.log.length) h += '<div class="stack" role="status">' + UI.imp.log.map(l => '<div class="card ' + (l.bad ? 'bad' : l.warn ? 'warn' : 'soft') + '" style="padding:10px 14px">' + esc(l.m) + '</div>').join('') + '</div>';
+  h += '<details><summary style="cursor:pointer;font-weight:600;min-height:36px">Or paste notes</summary><div class="stack" style="margin-top:10px"><div><label class="lbl" for="pn">Title</label><input type="text" id="pn" maxlength="80" placeholder="e.g. Week 3 notes"></div><div><label class="lbl" for="pt">Notes</label><textarea id="pt" placeholder="Paste text here. Lines starting with # become section titles."></textarea></div><div><button class="btn" data-act="paste-add">Add pasted notes</button></div></div></details></div>';
+  h += '<div class="card"><h2 class="h-sec">' + (c.docs.length ? 'In this course' : 'Nothing imported yet') + '</h2>';
+  if (!c.docs.length) h += '<p class="note">' + (c.bank.length ? 'This course has ' + c.bank.length + ' ready-made questions but no source text. Add materials to generate more.' : 'Add a file above to begin.') + '</p>';
+  else h += '<div class="list">' + c.docs.map(d => '<div class="li"><div class="tx"><b>' + esc(d.name) + '</b><div class="small">' + d.kind + ' · ' + d.sections.length + ' sections · ' + Math.round(docChars(d) / 100) / 10 + 'k characters · added ' + fmtD(d.added) + '</div></div><button class="btn sm dng" data-act="del-doc" data-id="' + d.id + '">' + (UI.cf === 'd' + d.id ? 'Tap again' : 'Remove') + '</button></div>').join('') + '</div>';
+  return h + '</div>';
+}
+function vBank(c) {
+  const tc = typeCounts(c), G = UI.gen; if (!G.docs) G.docs = new Set(c.docs.map(d => d.id)); if (!G.engine) G.engine = UI.hasAI ? 'ai' : 'auto'; if (G.engine === 'ai' && !UI.hasAI) G.engine = 'auto';
+  let h = '<div><h1 class="h-page">Questions</h1><p class="sub">' + c.bank.length + ' in this course. Generate more from your materials at any time. Duplicates are skipped.</p></div>';
+  h += '<div class="grid">' + Object.keys(TYPES).map(k => statBox(tc[k], TYPES[k].toLowerCase())).join('') + '</div>';
+  h += '<div class="card stack"><h2 class="h-sec" style="margin:0">Generate new questions</h2>';
+  if (!c.docs.length) h += '<p class="note">Add materials first. <a href="#course-' + c.id + '-materials">Go to Materials</a></p>';
+  else {
+    h += '<div><p class="lbl">From</p><div class="chips">' + c.docs.map(d => '<button class="chip" aria-pressed="' + G.docs.has(d.id) + '" data-act="g-doc" data-id="' + d.id + '">' + esc(d.name) + '</button>').join('') + '</div></div>';
+    h += '<div><p class="lbl">Types</p><div class="chips">' + ['mcq', 'gap', 'tf', 'theory', 'flash'].map(k => '<button class="chip" aria-pressed="' + G.types.has(k) + '" data-act="g-type" data-v="' + k + '">' + TYPES[k] + '</button>').join('') + '</div></div>';
+    h += '<div><p class="lbl">How many in total</p><div class="chips">' + [10, 20, 40, 80].map(n => '<button class="chip" aria-pressed="' + (G.n === n) + '" data-act="g-n" data-v="' + n + '">' + n + '</button>').join('') + '</div></div>';
+    h += '<div><p class="lbl">Engine</p><div class="chips"><button class="chip" aria-pressed="' + (G.engine === 'ai') + '" data-act="g-eng" data-v="ai"' + (UI.hasAI ? '' : ' disabled') + '>Claude (best quality)</button><button class="chip" aria-pressed="' + (G.engine === 'auto') + '" data-act="g-eng" data-v="auto">Auto (works offline)</button></div><p class="note" style="margin-top:8px">' + (G.engine === 'ai' ? 'Claude reads your notes and writes the questions. It uses your Claude usage, about one request per 9 questions, and asks your permission the first time.' : 'Auto finds definitions and key terms in your text with simple rules. It is fast and free but less polished. Works best on notes with lines like “Term: meaning”.') + (UI.hasAI ? '' : ' Claude generation is not available in this view.') + '</p></div>';
+    if (G.running) h += '<div role="status"><p class="note">' + esc(G.msg) + '</p>' + bar(Math.round(G.prog * 100), 'g') + '<div style="margin-top:10px"><button class="btn sm" data-act="g-stop">Stop</button></div></div>';
+    else h += '<div class="row"><button class="btn pri" data-act="g-go"' + (G.types.size && G.docs.size ? '' : ' disabled') + '>Generate</button></div>';
+    if (G.res) { const r = G.res; h += '<div class="card ' + (r.added ? 'soft' : 'warn') + '" role="status">' + (r.added ? '<b>Added ' + r.added + ' new question' + (r.added === 1 ? '' : 's') + '</b>' + (r.dup ? ' (' + r.dup + ' duplicate' + (r.dup === 1 ? '' : 's') + ' skipped)' : '') + '. ' + Object.keys(r.byType).map(k => r.byType[k] + ' ' + TYPES[k].toLowerCase()).join(', ') + '.' : 'Nothing new was added.') + (r.errors ? ' ' + r.errors + ' request' + (r.errors === 1 ? '' : 's') + ' failed and were skipped.' : '') + (r.note ? ' ' + esc(r.note) : '') + (r.added ? ' <a href="#course-' + c.id + '-practice">Practise now</a>' : '') + '</div>'; }
+  }
+  h += '</div>';
+  const tps = topicsOf(c), tk = Object.keys(tps).sort(), B = UI.bank;
+  let list = c.bank.filter(x => (!B.type || x.type === B.type) && (!B.topic || x.topic === B.topic));
+  h += '<div class="card stack"><h2 class="h-sec" style="margin:0">Browse</h2><div class="chips">' + [''].concat(Object.keys(TYPES)).map(k => '<button class="chip" aria-pressed="' + (B.type === k) + '" data-act="b-type" data-v="' + k + '">' + (k ? TYPES[k] : 'All types') + '</button>').join('') + '</div>' + (tk.length > 1 ? '<div><label class="lbl" for="b-topic">Topic</label><select id="b-topic" data-chg="btopic"><option value="">All topics (' + tk.length + ')</option>' + tk.map(t => '<option value="' + esc(t) + '"' + (B.topic === t ? ' selected' : '') + '>' + esc(t) + ' (' + tps[t] + ')</option>').join('') + '</select></div>' : '');
+  if (!list.length) h += '<p class="note">No questions to show.</p>';
+  else h += '<div class="list">' + list.slice(0, 25 * B.more).map(x => '<div class="li"><div class="tx"><div class="row" style="gap:6px;margin-bottom:4px"><span class="badge acc">' + TYPES[x.type] + '</span><span class="badge">' + esc(x.topic) + '</span><span class="badge">' + SRC[x.src] + '</span></div>' + esc(x.type === 'flash' ? x.front + ' → ' + x.back : x.q) + '</div><button class="btn sm" data-act="b-del" data-id="' + x.id + '" aria-label="Delete question">Delete</button></div>').join('') + '</div>' + (list.length > 25 * B.more ? '<button class="btn" data-act="b-more">Show more (' + (list.length - 25 * B.more) + ' left)</button>' : '');
+  return h + '</div>';
+}
+function vPractice(c) {
+  const P = UI.prac; if (P.cid !== c.id) { P.cid = c.id; P.topics = new Set(); P.d = 0; P.mins = 0; } const tc = typeCounts(c); const tps = topicsOf(c), tk = Object.keys(tps).sort();
+  let h = '<div><h1 class="h-page">Practice</h1><p class="sub">Choose how you want to study. Every session is saved to History.</p></div>';
+  if (A && A.cid === c.id) h += '<div class="card warn row sp"><span>Unfinished ' + A.mode + ' session' + (A.mode === 'exam' ? ' (the clock is still running)' : '') + ': ' + Object.keys(A.res).length + ' of ' + A.items.length + ' done.</span><span class="row"><a class="btn sm pri" href="#course-' + c.id + '-session">Resume</a><button class="btn sm" data-act="discard">Discard</button></span></div>';
+  if (!c.bank.length) return h + '<div class="card stack"><p class="sub">This course has no questions yet.</p><div class="row"><a class="btn pri" href="#course-' + c.id + '-' + (c.docs.length ? 'bank' : 'materials') + '">' + (c.docs.length ? 'Generate questions' : 'Add materials') + '</a></div></div>';
+  const cfg = { mode: P.mode, types: P.types, topics: P.topics, d: P.d, pri: P.pri }; const avail = pool(c, cfg).length; const n = P.n ? Math.min(P.n, avail) : avail;
+  h += '<div class="card stack"><div><p class="lbl">Mode</p><div class="chips">' + [['practice', 'Practice (instant feedback)'], ['exam', 'Exam (timed, marked at the end)'], ['flash', 'Flashcards']].map(m => '<button class="chip" aria-pressed="' + (P.mode === m[0]) + '" data-act="p-mode" data-v="' + m[0] + '">' + m[1] + '</button>').join('') + '</div></div>';
+  if (P.mode !== 'flash') h += '<div><p class="lbl">Question types</p><div class="chips">' + ['mcq', 'gap', 'tf', 'theory'].map(k => '<button class="chip" aria-pressed="' + P.types.has(k) + '" data-act="p-type" data-v="' + k + '"' + (tc[k] ? '' : ' disabled') + '>' + TYPES[k] + ' (' + tc[k] + ')</button>').join('') + '</div></div>';
+  h += '<div><p class="lbl">Topics <span class="note" style="text-transform:none;letter-spacing:0">' + (P.topics.size ? P.topics.size + ' selected' : 'all') + '</span></p><div class="chips">' + tk.map(t => '<button class="chip" aria-pressed="' + P.topics.has(t) + '" data-act="p-topic" data-v="' + esc(t) + '">' + esc(t) + '</button>').join('') + '</div></div>';
+  h += '<div><p class="lbl">Difficulty</p><div class="chips">' + [[0, 'All'], [1, 'Easy'], [2, 'Medium'], [3, 'Hard']].map(d => '<button class="chip" aria-pressed="' + (P.d === d[0]) + '" data-act="p-d" data-v="' + d[0] + '">' + d[1] + '</button>').join('') + '</div></div>';
+  h += '<div><p class="lbl">How many</p><div class="chips">' + [10, 20, 30, 50, 100, 0].map(v => '<button class="chip" aria-pressed="' + (P.n === v) + '" data-act="p-n" data-v="' + v + '">' + (v || 'All') + '</button>').join('') + '</div></div>';
+  h += '<div><p class="lbl">Order</p><div class="chips">' + [['smart', 'Smart: unseen and weak first'], ['random', 'Random'], ['missed', 'Only ones I have missed']].map(m => '<button class="chip" aria-pressed="' + (P.pri === m[0]) + '" data-act="p-pri" data-v="' + m[0] + '">' + m[1] + '</button>').join('') + '</div></div>';
+  if (P.mode === 'exam') h += '<div style="max-width:220px"><label class="lbl" for="mins">Time limit (minutes)</label><input type="number" id="mins" data-in="mins" min="1" max="360" value="' + (P.mins || Math.max(1, Math.round(n * 1.2))) + '"></div>';
+  h += '<div class="row"><button class="btn pri" data-act="p-start"' + (avail ? '' : ' disabled') + '>' + (P.mode === 'exam' ? 'Start exam' : P.mode === 'flash' ? 'Start flashcards' : 'Start practice') + ' (' + n + ')</button><span class="note">' + avail + ' match' + (avail === 1 ? '' : 'es') + ' these settings</span></div>';
+  if (!avail) h += '<p class="note">Nothing matches. Loosen the filters, or <a href="#course-' + c.id + '-bank">generate more questions</a>.</p>';
+  if (P.mode === 'exam') h += '<p class="note">Exam rules: no answers or feedback until you submit. The timer keeps running if you leave. Time is up, the exam submits itself.</p>';
+  return h + '</div>';
+}
+function vHistory(c) {
+  const f = UI.hist.mode; const ss = sessOf(c.id).filter(s => !f || s.mode === f);
+  let h = '<div class="row sp"><h1 class="h-page">History</h1></div><div class="chips">' + [['', 'All'], ['practice', 'Practice'], ['exam', 'Exams'], ['flash', 'Flashcards']].map(m => '<button class="chip" aria-pressed="' + (f === m[0]) + '" data-act="h-mode" data-v="' + m[0] + '">' + m[1] + '</button>').join('') + '</div>';
+  if (!ss.length) return h + '<div class="card"><p class="sub">No sessions here yet. Finish a practice, exam or flashcard session and it appears in this list.</p></div>';
+  h += '<div class="card"><div class="list">' + ss.map(s => { const p = pct(s.ok, s.n); return '<div class="li"><div class="tx"><div class="row" style="gap:6px"><span class="badge acc">' + ({ practice: 'Practice', exam: 'Exam', flash: 'Flashcards' }[s.mode]) + '</span>' + (s.timedOut ? '<span class="badge warn">Time ran out</span>' : '') + '</div><div style="margin-top:4px"><b>' + fmtDT(s.ts) + '</b></div><div class="small">' + s.n + ' question' + (s.n === 1 ? '' : 's') + ' · ' + fmtT(s.secs) + '</div></div><div class="row"><span class="badge ' + (p >= 75 ? 'good' : p >= 50 ? 'warn' : 'bad') + '" style="font-size:.95rem">' + p + '%</span><a class="btn sm" href="#course-' + c.id + '-review-' + s.id + '">Review</a><button class="btn sm dng" data-act="del-sess" data-id="' + s.id + '">' + (UI.cf === 's' + s.id ? 'Tap again' : 'Delete') + '</button></div></div>'; }).join('') + '</div></div>';
+  return h;
+}
+
+/* ---------- session view ---------- */
+function ansText(it, r) { if (r === undefined || r === null || r === '') return '(no answer)'; if (it.type === 'mcq') return it.opts[r]; if (it.type === 'tf') return r ? 'True' : 'False'; return String(r); }
+function corrText(it) { return it.type === 'mcq' ? it.a : it.type === 'tf' ? (it.a ? 'True' : 'False') : it.type === 'gap' ? it.a.join(' / ') : it.type === 'theory' ? it.model : it.back; }
+function rateBtns(cur, act, extra) { return '<div class="chips">' + [[1, 'Got it'], [0.5, 'Partly'], [0, 'Missed']].map(o => '<button class="chip" aria-pressed="' + (cur === o[0]) + '" data-act="' + act + '" data-v="' + o[0] + '"' + (extra || '') + '>' + o[1] + '</button>').join('') + '</div>'; }
+function qBody(s, i, mark) { // mark: show feedback
+  const it = s.items[i], r = s.ans[i], done = mark && s.res[i] !== undefined; let h = '';
+  if (it.type === 'mcq') {
+    h += '<div class="q">' + esc(it.q) + '</div><div class="stack" style="gap:10px">' + it.opts.map((o, k) => { let c = ''; if (done) c = k === it.ci ? ' ok' : k === r ? ' no' : ''; else if (r === k) c = ' sel'; return '<button class="opt' + c + '" data-act="a-mcq" data-v="' + k + '"' + (done ? ' disabled' : '') + '><span class="k">' + 'ABCD'[k] + '</span><span>' + esc(o) + '</span></button>'; }).join('') + '</div>';
+  } else if (it.type === 'tf') {
+    h += '<div class="q">' + esc(it.q) + '</div><div class="grid" style="grid-template-columns:1fr 1fr">' + [true, false].map(v => { let c = ''; if (done) c = v === it.a ? ' ok' : v === r ? ' no' : ''; else if (r === v) c = ' sel'; return '<button class="opt' + c + '" data-act="a-tf" data-v="' + v + '"' + (done ? ' disabled' : '') + '><span>' + (v ? 'True' : 'False') + '</span></button>'; }).join('') + '</div>';
+  } else if (it.type === 'gap') {
+    h += '<div class="q">' + esc(it.q).replace('___', '<span class="hl">        </span>') + '</div><div><label class="lbl" for="gi">Your answer</label><input type="text" id="gi" data-in="ans" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(r || '') + '"' + (done ? ' disabled' : '') + '></div>';
+  } else if (it.type === 'theory') {
+    h += '<div class="q">' + esc(it.q) + '</div><div><label class="lbl" for="ti">Your answer</label><textarea id="ti" data-in="ans" style="min-height:160px"' + (mark && s.rev[i] ? ' disabled' : '') + '>' + esc(r || '') + '</textarea></div>';
+  }
+  if (mark && it.type !== 'theory' && done) { const g = s.res[i] === 1; h += '<div class="fb ' + (g ? 'ok' : 'no') + '"><b>' + (g ? (grade(it, r).close ? 'Correct (small typo accepted).' : 'Correct.') : 'Not quite.') + '</b>' + (g ? '' : ' Answer: ' + esc(corrText(it)) + '.') + (it.why ? '<div style="margin-top:6px">' + esc(it.why) + '</div>' : '') + '</div>'; }
+  if (mark && it.type === 'theory' && s.rev[i]) { const cv = cover(it, r || ''); h += '<div class="fb"><b>Model answer</b><div class="ans" style="margin-top:6px">' + esc(it.model) + '</div><div style="margin-top:10px"><b>Key points</b><div class="chips" style="margin-top:6px">' + cv.m.map(p => '<span class="badge good">Covered: ' + esc(p) + '</span>').join('') + cv.x.map(p => '<span class="badge bad">Missing: ' + esc(p) + '</span>').join('') + '</div></div></div><div><p class="lbl">Mark yourself</p>' + rateBtns(s.res[i], 'a-rate') + '</div>'; }
+  return h;
+}
+function vSession(c) {
+  const s = A; const i = s.idx, it = s.items[i], n = s.items.length, ex = s.mode === 'exam', fl = s.mode === 'flash';
+  const doneN = Object.keys(s.res).length; let h = '<div class="card stack">';
+  h += '<div class="row sp"><span class="badge acc">' + ({ practice: 'Practice', exam: 'Exam', flash: 'Flashcards' }[s.mode]) + '</span><span class="note">Question ' + (i + 1) + ' of ' + n + (ex ? ' · ' + Object.keys(s.ans).filter(k => s.ans[k] !== '' && s.ans[k] !== undefined).length + ' answered' : '') + '</span>' + (ex ? '<span class="timer" id="tm" role="timer" aria-label="Time left">' + clock((s.deadline - Date.now()) / 1000) + '</span>' : '<span></span>') + '</div>';
+  h += bar(Math.round(100 * (ex ? Object.keys(s.ans).length : doneN) / n), 'g');
+  h += '<div class="row" style="gap:6px"><span class="badge">' + esc(it.topic) + '</span><span class="badge">' + TYPES[it.type] + '</span><span class="badge">' + ['', 'Easy', 'Medium', 'Hard'][it.d || 2] + '</span></div>';
+  if (fl) {
+    h += '<div class="fcard">' + esc(s.flip ? it.back : it.front) + '</div>';
+    if (!s.flip) h += '<button class="btn pri" data-act="f-flip">Show answer</button>';
+    else h += '<div><p class="lbl">Did you know it?</p><div class="row"><button class="btn pri" data-act="f-rate" data-v="1">Got it</button><button class="btn" data-act="f-rate" data-v="0">Still learning</button></div></div>';
+  } else {
+    h += qBody(s, i, !ex);
+    if (!ex) {
+      const done = s.res[i] !== undefined;
+      if (!done && it.type === 'gap') h += '<div><button class="btn pri" data-act="a-check">Check answer</button></div>';
+      if (!done && it.type === 'theory' && !s.rev[i]) h += '<div><button class="btn pri" data-act="a-reveal">Show model answer</button></div>';
+      if (it.type === 'theory' && s.rev[i] && !done) h += '<p class="note">Mark yourself to continue.</p>';
+      if (done) h += '<div><button class="btn pri" data-act="a-next">' + (i + 1 < n ? 'Next question' : 'Finish and see results') + '</button></div>';
+    } else {
+      h += '<div class="row sp"><button class="btn" data-act="x-prev"' + (i ? '' : ' disabled') + '>Previous</button><button class="btn" data-act="x-next"' + (i + 1 < n ? '' : ' disabled') + '>Next</button></div>';
+    }
+  }
+  h += '</div>';
+  if (ex) {
+    h += '<div class="card stack"><p class="lbl" style="margin:0">Jump to</p><div class="pal">' + s.items.map((q, k) => '<button class="' + ((s.ans[k] !== undefined && s.ans[k] !== '' ? 'done ' : '') + (k === i ? 'cur' : '')) + '" data-act="x-go" data-v="' + k + '" aria-label="Question ' + (k + 1) + '">' + (k + 1) + '</button>').join('') + '</div>' + (UI.sub ? '<div class="fb no"><b>' + (n - Object.keys(s.ans).filter(k => s.ans[k] !== '' && s.ans[k] !== undefined).length) + ' unanswered.</b> Submit anyway? Theory answers are scored by key-point matching and you can re-mark them on the results page.<div class="row" style="margin-top:10px"><button class="btn pri" data-act="x-yes">Submit exam</button><button class="btn" data-act="x-no">Keep working</button></div></div>' : '<div><button class="btn pri" data-act="x-sub">Submit exam</button></div>') + '</div>';
+  } else h += '<div class="row sp"><button class="btn sm" data-act="pause">Pause and leave</button><button class="btn sm" data-act="end">End session and save' + (doneN ? ' (' + doneN + ' answered)' : '') + '</button></div>';
+  return h;
+}
+
+/* ---------- review / results ---------- */
+function vReview(c, sid) {
+  const s = S.sessions.find(x => x.id === sid && x.cid === c.id); if (!s) return '<div class="card"><p>That session was not found.</p><a class="btn" href="#course-' + c.id + '-history">Back to history</a></div>';
+  const p = pct(s.ok, s.n); let h = '<div class="row sp"><h1 class="h-page">' + ({ practice: 'Practice', exam: 'Exam', flash: 'Flashcards' }[s.mode]) + ' results</h1><span class="small">' + fmtDT(s.ts) + '</span></div>';
+  h += '<div class="card stack"><div class="row" style="gap:24px"><div><div class="stat n" style="border:0;padding:0;font-size:3rem;font-family:var(--f-head);font-weight:700;line-height:1">' + p + '%</div><div class="note">' + (Math.round(s.ok * 10) / 10) + ' of ' + s.n + ' marks</div></div><div class="grid" style="flex:1 1 260px">' + statBox(fmtT(s.secs), 'time used') + statBox(s.n, s.planned && s.planned !== s.n ? 'answered of ' + s.planned : 'questions') + '</div></div>' + (s.timedOut ? '<div class="card warn">Time ran out and the exam was submitted automatically.</div>' : '') + bar(p) + '</div>';
+  const tp = Object.keys(s.per).sort((a, b) => pct(s.per[a][0], s.per[a][1]) - pct(s.per[b][0], s.per[b][1]));
+  h += '<div class="grid wide"><div class="card stack"><h2 class="h-sec" style="margin:0">Performance by topic</h2>' + tp.map(t => trow(t, s.per[t][0], s.per[t][1])).join('') + '</div><div class="card stack"><h2 class="h-sec" style="margin:0">By question type</h2>' + Object.keys(s.ty).map(k => trow(TYPES[k], s.ty[k][0], s.ty[k][1])).join('') + '</div></div>';
+  const miss = s.items ? s.items.map((it, i) => ({ it, i })).filter(o => s.res[o.i] < 1) : [];
+  h += '<div class="row">' + (miss.length ? '<button class="btn pri" data-act="retry" data-id="' + s.id + '">Practise the ' + miss.length + ' missed</button>' : '') + '<a class="btn" href="#course-' + c.id + '-practice">New session</a><a class="btn" href="#course-' + c.id + '-history">All history</a></div>';
+  if (!s.items) return h + '<div class="card warn">Question details for this session were removed to free storage. The scores above are kept.</div>';
+  const list = s.items.map((it, i) => ({ it, i })).filter(o => UI.rf === 'all' || s.res[o.i] < 1 || (o.it.type === 'theory' && s.auto && s.auto[o.i]));
+  h += '<div class="card stack"><div class="row sp"><h2 class="h-sec" style="margin:0">Corrections</h2><div class="chips"><button class="chip" aria-pressed="' + (UI.rf === 'wrong') + '" data-act="rf" data-v="wrong">Missed (' + miss.length + ')</button><button class="chip" aria-pressed="' + (UI.rf === 'all') + '" data-act="rf" data-v="all">All (' + s.n + ')</button></div></div>';
+  if (!list.length) h += '<p class="note">' + (UI.rf === 'wrong' ? 'Nothing missed. Full marks.' : 'No questions.') + '</p>';
+  h += list.map(o => { const it = o.it, i = o.i, r = s.res[i]; const badge = r === 1 ? '<span class="badge good">Correct</span>' : r === 0.5 ? '<span class="badge warn">Partly</span>' : '<span class="badge bad">Missed</span>'; let b = '<div style="border-top:1px solid var(--line);padding-top:14px" class="stack"><div class="row" style="gap:6px">' + badge + '<span class="badge">' + esc(it.topic) + '</span><span class="badge">' + TYPES[it.type] + '</span></div><div><b>' + (o.i + 1) + '. ' + esc(it.type === 'flash' ? it.front : it.q) + '</b></div>';
+    if (it.type === 'flash') b += '<div class="ans">' + esc(it.back) + '</div>';
+    else { b += '<div><span class="small">Your answer:</span> <span class="ans">' + esc(ansText(it, s.ans[i])) + '</span></div>'; if (r < 1 || it.type === 'theory') b += '<div><span class="small">' + (it.type === 'theory' ? 'Model answer:' : 'Correct answer:') + '</span> <span class="ans">' + esc(corrText(it)) + '</span></div>'; if (it.type === 'theory') { const cv = cover(it, s.ans[i] || ''); b += '<div class="chips">' + cv.m.map(p => '<span class="badge good">Covered: ' + esc(p) + '</span>').join('') + cv.x.map(p => '<span class="badge bad">Missing: ' + esc(p) + '</span>').join('') + '</div><div><p class="lbl">' + (s.auto && s.auto[i] ? 'Auto-marked from key points. Adjust if needed' : 'Your mark') + '</p>' + rateBtns(r, 'rate', ' data-i="' + i + '" data-id="' + s.id + '"') + '</div>'; } if (it.why) b += '<div class="note">' + esc(it.why) + '</div>'; }
+    return b + '</div>'; }).join('') + '</div>';
+  return h;
+}
+
+/* ---------- render ---------- */
+function render() {
+  const r = route(); const c = r.id ? S.courses[r.id] : null; let h = '';
+  if (r.r === 'course' && !c) { go('home'); return; }
+  if (r.r === 'course' && r.tab === 'session' && !A) { go('course-' + c.id + '-practice'); return; }
+  if (!(r.r === 'course' && r.tab === 'session')) stopTimer();
+  crumbs(r, r.r === 'course' ? c : null);
+  if (r.r !== 'course') h = vHome();
+  else if (r.tab === 'materials') h = vMaterials(c);
+  else if (r.tab === 'bank') h = vBank(c);
+  else if (r.tab === 'practice') h = vPractice(c);
+  else if (r.tab === 'history') h = vHistory(c);
+  else if (r.tab === 'review') h = vReview(c, r.sid);
+  else if (r.tab === 'session') { h = vSession(c); }
+  else h = vOverview(c);
+  const v = view(); v.innerHTML = h;
+  if (r.r === 'course' && r.tab === 'session') { if (A.mode === 'exam' && !TMR) startTimer(); }
+  const foc = $('#gi') || $('#ti'); if (foc && r.tab === 'session' && !foc.disabled) { /* keep focus out of the way on touch screens */ if (window.matchMedia && window.matchMedia('(pointer:fine)').matches) foc.focus(); }
+}
+
+/* ===== Study Hub events + init ===== */
+const cur = () => { const r = route(); return r.id ? S.courses[r.id] : null; };
+const tog = (set, v) => { if (set.has(v)) set.delete(v); else set.add(v); };
+
+async function importFiles(files) {
+  const c = cur(); if (!c || UI.imp.busy) return; UI.imp.busy = true; UI.imp.log = []; render();
+  for (const f of files) {
+    try {
+      const r = await parseFile(f); const text = r.secs.reduce((n, s) => n + s.x.length + s.t.length, 0);
+      if (!r.secs.length || text < 80) { UI.imp.log.push({ bad: true, m: f.name + ': no readable text found. Image-only slides and scanned PDFs cannot be read. Add a text version, or paste the notes.' }); continue; }
+      c.docs.push({ id: 'd' + uid(), name: f.name.replace(/\.[^.]+$/, ''), kind: r.kind, added: Date.now(), sections: r.secs });
+      UI.imp.log.push({ m: f.name + ': added ' + r.secs.length + ' sections (' + Math.round(text / 100) / 10 + 'k characters).' + (text < 1500 ? ' That is very little text, so expect few questions.' : ''), warn: text < 1500 });
+    } catch (e) { UI.imp.log.push({ bad: true, m: f.name + ': ' + (e && e.message ? e.message : 'could not be read.') }); }
+  }
+  UI.gen.docs = null; if (!save() && ST.quota) UI.imp.log.push({ warn: true, m: 'Storage is nearly full. Remove old materials or export a backup.' });
+  UI.imp.busy = false; render();
+}
+
+async function runGenerate() {
+  const c = cur(); const G = UI.gen; if (!c || G.running) return;
+  const docs = new Set(Array.from(G.docs).filter(id => c.docs.some(d => d.id === id))); if (!docs.size || !G.types.size) return;
+  G.running = true; G.prog = 0; G.msg = 'Starting…'; G.res = null; GCTL = new AbortController(); render();
+  try { G.res = await generate(c, { types: new Set(G.types), total: G.n, docs, engine: G.engine }, (p, m) => { G.prog = p; G.msg = m; if (route().tab === 'bank') render(); }, GCTL.signal); }
+  catch (e) { G.res = { added: 0, dup: 0, byType: {}, errors: 0, note: (e && e.code === 'not_granted') ? 'Claude was not allowed to run. You can still use the Auto engine.' : (e && e.message) ? e.message : 'Generation failed.' }; }
+  G.running = false; save(); render();
+}
+
+function exportBackup() {
+  const data = JSON.stringify({ v: 2, exported: Date.now(), courses: S.courses, order: S.order, sessions: S.sessions, stats: S.stats });
+  (async () => { try { const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; if (dl) { await dl.save({ filename: 'study-hub-backup.json', data }); toast('Backup ready.'); return; } } catch (e) { if (e && e.code === 'dismissed') return; } UI.backup = data; render(); })();
+}
+async function importBackup(file) {
+  try { const o = JSON.parse(await file.text()); if (!o || o.v !== 2 || !o.courses) throw new Error('bad'); Object.keys(o.courses).forEach(id => { S.courses[id] = o.courses[id]; if (S.order.indexOf(id) < 0) S.order.push(id); }); const have = new Set(S.sessions.map(s => s.id)); (o.sessions || []).forEach(s => { if (!have.has(s.id)) S.sessions.push(s); }); S.sessions.sort((a, b) => b.ts - a.ts); Object.keys(o.stats || {}).forEach(k => { const a = S.stats[k], b = o.stats[k]; if (!a || b.seen > a.seen) S.stats[k] = b; }); save(); toast('Backup imported.'); render(); }
+  catch (e) { toast('That file is not a Study Hub backup.'); }
+}
+
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-act]'); if (!t || t.disabled) return; const a = t.dataset.act, v = t.dataset.v, id = t.dataset.id; const c = cur(); const P = UI.prac, G = UI.gen;
+  const reset = () => { UI.cf = ''; };
+  switch (a) {
+    case 'new-course': { const n = ($('#nc-name').value || '').trim(); if (!n) { toast('Enter a course name.'); return; } const cid = 'c' + uid(); S.courses[cid] = { id: cid, name: n, created: Date.now(), docs: [], bank: [], gen: {} }; S.order.push(cid); UI.ncName = ''; save(); go('course-' + cid + '-materials'); break; }
+    case 'add-sample': addSample(); go('course-cos101-overview'); break;
+    case 'export': exportBackup(); break;
+    case 'rename': { const n = ($('#rn').value || '').trim(); if (n) { c.name = n; save(); render(); toast('Renamed.'); } break; }
+    case 'del-course': if (UI.cf === 'c' + c.id) { delete S.courses[c.id]; S.order = S.order.filter(x => x !== c.id); S.sessions = S.sessions.filter(s => s.cid !== c.id); if (A && A.cid === c.id) { A = null; lsDel(AKEY); } UI.cf = ''; save(); go('home'); } else { UI.cf = 'c' + c.id; render(); setTimeout(() => { if (UI.cf === 'c' + c.id) { reset(); render(); } }, 5000); } break;
+    case 'del-doc': if (UI.cf === 'd' + id) { c.docs = c.docs.filter(d => d.id !== id); UI.gen.docs = null; reset(); save(); render(); } else { UI.cf = 'd' + id; render(); setTimeout(() => { if (UI.cf === 'd' + id) { reset(); render(); } }, 5000); } break;
+    case 'paste-add': { const n = ($('#pn').value || '').trim() || 'Pasted notes'; const x = $('#pt').value || ''; const secs = chunkText(x); if (x.trim().length < 80) { toast('Paste at least a few sentences.'); return; } c.docs.push({ id: 'd' + uid(), name: n, kind: 'Pasted', added: Date.now(), sections: secs }); UI.gen.docs = null; UI.imp.log = [{ m: n + ': added ' + secs.length + ' sections.' }]; save(); render(); break; }
+    case 'g-doc': tog(G.docs, id); render(); break;
+    case 'g-type': tog(G.types, v); render(); break;
+    case 'g-n': G.n = +v; render(); break;
+    case 'g-eng': G.engine = v; render(); break;
+    case 'g-go': runGenerate(); break;
+    case 'g-stop': if (GCTL) GCTL.abort(); break;
+    case 'b-type': UI.bank.type = v; UI.bank.more = 1; render(); break;
+    case 'b-more': UI.bank.more++; render(); break;
+    case 'b-del': c.bank = c.bank.filter(x => x.id !== id); save(); render(); break;
+    case 'p-mode': P.mode = v; render(); break;
+    case 'p-type': tog(P.types, v); if (!P.types.size) P.types.add(v); render(); break;
+    case 'p-topic': tog(P.topics, v); render(); break;
+    case 'p-d': P.d = +v; render(); break;
+    case 'p-n': P.n = +v; render(); break;
+    case 'p-pri': P.pri = v; render(); break;
+    case 'p-start': begin(c.id, { mode: P.mode, types: P.types, topics: P.topics, d: P.d, pri: P.pri, n: P.n, mins: P.mins }); break;
+    case 'discard': A = null; lsDel(AKEY); render(); break;
+    case 'drill-topic': P.cid = c.id; P.mode = 'practice'; P.topics = new Set([v]); P.d = 0; P.pri = 'smart'; P.types = new Set(['mcq', 'gap', 'tf', 'theory']); go('course-' + c.id + '-practice'); break;
+    case 'drill-weak': { const items = c.bank.filter(x => { const s = S.stats[x.id]; return s && s.seen && s.ok / s.seen < 0.6 && x.type !== 'flash'; }); if (!items.length) { toast('No weak questions right now.'); return; } begin(c.id, { mode: 'practice' }, items); break; }
+    case 'h-mode': UI.hist.mode = v; render(); break;
+    case 'del-sess': if (UI.cf === 's' + id) { const s = S.sessions.find(x => x.id === id); if (s && s.items) s.items.forEach((it, i) => { const st = S.stats[it.id]; if (st) { st.seen = Math.max(0, st.seen - 1); st.ok = Math.max(0, st.ok - s.res[i]); } }); S.sessions = S.sessions.filter(x => x.id !== id); reset(); save(); render(); } else { UI.cf = 's' + id; render(); setTimeout(() => { if (UI.cf === 's' + id) { reset(); render(); } }, 5000); } break;
+    case 'rf': UI.rf = v; render(); break;
+    case 'rate': rate(id, +t.dataset.i, +v); break;
+    case 'retry': { const s = S.sessions.find(x => x.id === id); const items = s.items.filter((it, i) => s.res[i] < 1).map(it => { const o = Object.assign({}, it); delete o.opts; delete o.ci; return o; }); begin(s.cid, { mode: s.mode === 'flash' ? 'flash' : 'practice' }, items); break; }
+    /* session */
+    case 'a-mcq': { touch(); A.ans[A.idx] = +v; if (A.mode !== 'exam') A.res[A.idx] = grade(A.items[A.idx], +v).s; saveActive(); render(); break; }
+    case 'a-tf': { touch(); const b = v === 'true'; A.ans[A.idx] = b; if (A.mode !== 'exam') A.res[A.idx] = grade(A.items[A.idx], b).s; saveActive(); render(); break; }
+    case 'a-check': { touch(); const x = A.ans[A.idx] || ''; if (!norm(x)) { toast('Type an answer first, or skip with Next.'); return; } A.res[A.idx] = grade(A.items[A.idx], x).s; saveActive(); render(); break; }
+    case 'a-reveal': { touch(); A.rev[A.idx] = true; saveActive(); render(); break; }
+    case 'a-rate': { touch(); A.res[A.idx] = +v; saveActive(); render(); break; }
+    case 'a-next': touch(); if (A.idx + 1 < A.items.length) { A.idx++; saveActive(); render(); window.scrollTo(0, 0); } else finish(false); break;
+    case 'f-flip': A.flip = true; saveActive(); render(); break;
+    case 'f-rate': touch(); A.res[A.idx] = +v; A.flip = false; if (A.idx + 1 < A.items.length) { A.idx++; saveActive(); render(); } else finish(false); break;
+    case 'x-prev': A.idx = Math.max(0, A.idx - 1); saveActive(); render(); break;
+    case 'x-next': A.idx = Math.min(A.items.length - 1, A.idx + 1); saveActive(); render(); break;
+    case 'x-go': A.idx = +v; saveActive(); render(); window.scrollTo(0, 0); break;
+    case 'x-sub': UI.sub = true; render(); break;
+    case 'x-no': UI.sub = false; render(); break;
+    case 'x-yes': UI.sub = false; finish(false); break;
+    case 'pause': touch(); saveActive(); stopTimer(); go('course-' + A.cid + '-practice'); break;
+    case 'end': touch(); finish(false); break;
+  }
+});
+document.addEventListener('input', ev => {
+  const t = ev.target; const k = t.dataset && t.dataset.in; if (!k) return;
+  if (k === 'ans' && A) { A.ans[A.idx] = t.value; saveActive(); }
+  else if (k === 'mins') { UI.prac.mins = Math.max(1, Math.min(360, +t.value || 0)); }
+  else if (k === 'ncname') UI.ncName = t.value;
+});
+document.addEventListener('keydown', ev => {
+  if (ev.key !== 'Enter' || !A) return; const t = ev.target;
+  if (t && t.id === 'gi' && A.mode === 'practice' && A.res[A.idx] === undefined) { ev.preventDefault(); const b = $('[data-act="a-check"]'); if (b) b.click(); }
+  else if (t && t.id === 'gi' && A.mode === 'exam') { ev.preventDefault(); const b = $('[data-act="x-next"]'); if (b && !b.disabled) b.click(); }
+  else if (t && t.id === 'nc-name') { ev.preventDefault(); const b = $('[data-act="new-course"]'); if (b) b.click(); }
+});
+document.addEventListener('change', ev => {
+  const t = ev.target; const k = t.dataset && t.dataset.chg; if (!k) return;
+  if (k === 'impfiles') { const f = Array.from(t.files || []); t.value = ''; if (f.length) importFiles(f); }
+  else if (k === 'impjson') { const f = t.files && t.files[0]; t.value = ''; if (f) importBackup(f); }
+  else if (k === 'btopic') { UI.bank.topic = t.value; UI.bank.more = 1; render(); }
+});
+['dragover', 'dragleave', 'drop'].forEach(n => document.addEventListener(n, ev => { const z = ev.target.closest && ev.target.closest('#dz'); if (!z) return; ev.preventDefault(); if (n === 'dragover') z.classList.add('on'); else z.classList.remove('on'); if (n === 'drop') { const f = Array.from(ev.dataTransfer.files || []); if (f.length) importFiles(f); } }));
+window.addEventListener('hashchange', () => { UI.sub = false; UI.cf = ''; render(); window.scrollTo(0, 0); });
+['visibilitychange', 'focus', 'pageshow'].forEach(n => window.addEventListener(n, () => { if (A && A.mode === 'exam' && route().tab === 'session') tick(); }));
+
+/* ---------- init ---------- */
+loadActive();
+if (A && A.mode === 'exam' && A.deadline && Date.now() >= A.deadline) { const keep = A; setTimeout(() => { if (A === keep) finish(true); }, 0); }
+$('#nojs').hidden = true; $('#app').hidden = false; window.__SH_READY = true;
+render();
+getSample().then(s => { UI.hasAI = !!s; if (route().tab === 'bank') render(); });
+
+</script>
+
+</body></html>
